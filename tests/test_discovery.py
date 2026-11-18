@@ -35,3 +35,21 @@ def test_find_executable_returns_none_when_not_found(monkeypatch, tmp_path):
     monkeypatch.setenv("HOMEBREW_PREFIX", str(tmp_path))
 
     assert find_executable(("not-a-real-tool",)) is None
+
+
+
+def test_find_executable_uses_standard_homebrew_prefix_without_path(
+    monkeypatch, tmp_path
+):
+    monkeypatch.delenv("HOMEBREW_PREFIX", raising=False)
+    monkeypatch.setattr(
+        "esim_intellimanager.backends.discovery.shutil.which",
+        lambda name: None,
+    )
+    monkeypatch.setattr(
+        "esim_intellimanager.backends.discovery._DEFAULT_HOMEBREW_PREFIXES",
+        (str(tmp_path),),
+    )
+    executable = _make_executable(tmp_path / "bin" / "verilator")
+
+    assert find_executable(("verilator",)) == str(executable.resolve())
