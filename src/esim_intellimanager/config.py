@@ -1,6 +1,7 @@
 """User configuration with atomic writes."""
 from __future__ import annotations
 
+import copy
 import json
 import os
 from pathlib import Path
@@ -27,7 +28,9 @@ def default_config_path() -> Path:
 class ConfigManager:
     def __init__(self, path: Path | None = None) -> None:
         self.path = path or default_config_path()
-        self.data = dict(DEFAULT_CONFIG)
+        # Nested defaults (notably custom_paths and preferred_tools) must not be
+        # shared between manager instances or tests/users can leak settings.
+        self.data = copy.deepcopy(DEFAULT_CONFIG)
         self.load()
 
     def load(self) -> dict[str, Any]:
