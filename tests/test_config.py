@@ -1,4 +1,4 @@
-
+ 
 import argparse
 import json
 from pathlib import Path
@@ -84,8 +84,8 @@ def test_config_set_custom_path(tmp_path: Path):
     )
 
     assert handle_config(args, config) == 0
-    assert config.data["custom_paths"]["ngspice"] == (
-        "/opt/homebrew/bin/ngspice"
+    assert config.data["custom_paths"]["ngspice"] == str(
+        Path("/opt/homebrew/bin/ngspice").expanduser()
     )
 
 
