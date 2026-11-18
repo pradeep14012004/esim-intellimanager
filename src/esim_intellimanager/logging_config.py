@@ -3,6 +3,11 @@ import logging
 from pathlib import Path
 
 
+def default_log_path() -> Path:
+    """Return the per-user application log location."""
+    return Path.home() / ".local" / "state" / "esim-intellimanager" / "manager.log"
+
+
 def configure_logging(log_path: Path | None = None, level: int = logging.INFO) -> logging.Logger:
     logger = logging.getLogger("esim_intellimanager")
     logger.setLevel(level)
