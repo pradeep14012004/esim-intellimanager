@@ -35,7 +35,7 @@ class AptBackend(PackageManagerBackend):
 
     def installed_version(self, package: str) -> str | None:
         result = self.runner(
-            [self.dpkg_query_path, "-W", "-f=${{Version}}", package], timeout=15
+            [self.dpkg_query_path, "-W", "-f=${Version}", package], timeout=15
         )
         return result.stdout.strip() if result.returncode == 0 and result.stdout.strip() else None
 
