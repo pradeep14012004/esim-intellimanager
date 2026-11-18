@@ -2,88 +2,86 @@
 
 ## 1. Objective
 
-Automate the management of external EDA tools used with eSim. The initial proof of concept demonstrates installation and version checking while also providing status inspection, update/upgrade commands, basic configuration, dependency reporting, a dependency health summary and audit logs.
+Provide a Python command-line prototype for managing external EDA tools used with eSim. The prototype demonstrates package installation, version/update checks, upgrade and uninstall operations, custom executable configuration, dependency reporting and audit logs.
 
 ## 2. Scope and platform assumptions
 
-The first backend targets macOS with Homebrew because that is the developer's environment. Linux and Windows support are extension points, not claims of completed support. Managing an external package is distinct from validating the custom simulator build and code models bundled or built by eSim.
+The implemented package backend is macOS with Homebrew. Linux/APT and Windows/Chocolatey are not implemented. The manager's architecture isolates package-manager commands behind a backend interface so additional adapters can be added later.
+
+The demonstrated developer Mac uses Homebrew for Ngspice, KiCad and Verilator. GHDL is registered through a custom executable path pointing to a Docker wrapper. That wrapper is externally managed: the application detects and version-checks it but does not own its install/update/uninstall lifecycle.
 
 ## 3. Requirements mapping
 
 | Task 5 requirement | Module | Evidence |
 |---|---|---|
-| Installation management | manager.py, backends/homebrew.py | esim-manager install <tool> and post-install executable verification |
-| Update/upgrade | manager.py, backends/homebrew.py | check-update, upgrade |
-| Configuration | config.py | JSON settings and custom paths |
-| Dependency checker | manager.py, cli.py | doctor executable/version verification and health readiness summary |
-| User interface/logs | cli.py, logging_config.py | CLI commands, persistent log file and logs tail viewer |
+| Installation management | manager.py, backends/homebrew.py | Homebrew install and post-install executable verification |
+| Update/upgrade | manager.py, backends/homebrew.py | Installed/latest package metadata, check-update and upgrade for package-managed tools |
+| Configuration | config.py | User JSON settings and custom executable paths |
+| Dependency checker | manager.py, cli.py | Executable/version probing, doctor and health report |
+| UI/logging | cli.py, logging_config.py | CLI commands, persistent log file and log-tail view |
+| Cross-platform extension | backends/factory.py | Platform identification only; Linux/Windows backends are not implemented |
 
 ## 4. Module breakdown
 
-- **Registry:** single source of truth for tool identifiers, Homebrew formula names, executable version commands and descriptive metadata.
-- **Backend interface:** defines package-manager operations and a common command result type.
-- **Homebrew backend:** isolates Homebrew command syntax and reads machine-readable formula metadata via brew info --json=v2. Homebrew executable discovery checks PATH, HOMEBREW_PREFIX, and standard installation prefixes.
-- **Executable discovery:** resolves registered tool binaries from configured custom paths, PATH, and standard Homebrew bin directories. This avoids false missing-dependency reports when a shell or virtual environment omits Homebrew from PATH.
-- **Tool manager service:** coordinates installation, post-install verification, inventory, update checks, upgrades and dependency status.
-- **Dependency checker:** inspects each registered executable, invokes its version command with a timeout, and distinguishes missing tools from tools whose version cannot be verified.
-- **Health report:** aggregates inventory into installed, missing, warning and fully verified counts. Readiness percentage equals fully verified tools divided by total registered tools, multiplied by 100.
-- **Configuration manager:** loads and atomically saves user settings and custom executable paths.
-- **Logging:** records operations, outcomes and errors to console and a persistent file. The CLI can display the most recent log lines.
-- **CLI:** exposes user-facing subcommands without embedding package-manager logic in argument handling.
+- **Registry:** tool identifiers, package names, version arguments and metadata.
+- **Backend interface:** package-manager contract and safe command-result abstraction.
+- **Homebrew backend:** formula and cask command handling, JSON version metadata and Homebrew executable discovery.
+- **Executable discovery:** resolves configured custom paths, PATH and standard Homebrew locations.
+- **Tool manager:** coordinates inventory, installation, version/update checks, upgrades, uninstall and dependency status.
+- **Configuration manager:** loads and atomically saves settings and custom paths.
+- **Logging:** console and persistent file logs.
+- **CLI:** user-facing subcommands, health summary and configuration actions.
 
-## 5. Control flow
+## 5. Control flows
 
-### Installation
+### Package-managed installation
 
-1. User invokes esim-manager install ngspice.
-2. CLI resolves the tool in the registry.
-3. Manager checks whether the executable is already present using custom paths, PATH, and standard Homebrew locations.
-4. If not present, Homebrew backend runs brew install <formula> without a shell.
-5. The manager checks local executable availability again.
-6. Result is logged and returned as a success/failure exit code.
+1. User invokes `esim-manager install <tool>`.
+2. CLI validates the tool against the registry.
+3. Manager checks whether its executable is already available.
+4. If a custom path is configured but the executable is missing, the manager refuses to run a package install against that externally managed tool.
+5. Otherwise, Homebrew installs the registered formula or cask.
+6. The manager probes the executable and version again and logs the result.
+
+### Custom executable handling
+
+Custom paths represent executables installed or provided outside the package backend. They are eligible for dependency discovery and version checks. The manager deliberately blocks install, upgrade and uninstall package operations for a configured custom path. Update checks return an explicit externally managed message rather than misleading Homebrew metadata. This prevents a custom Docker wrapper or manually installed binary from being treated as a Homebrew package.
 
 ### Dependency health report
 
-1. User invokes esim-manager health.
-2. Manager checks the registered tool inventory using the shared executable-discovery helper.
-3. CLI counts installed, missing, version-warning and fully verified tools.
-4. Readiness is calculated as fully verified tools divided by all registered tools.
-5. The report lists each tool and its executable path when available.
-6. Missing tools or warnings produce ACTION REQUIRED; a fully verified inventory produces HEALTHY.
+1. User invokes `esim-manager doctor` or `esim-manager health`.
+2. Manager resolves each executable using custom paths, PATH and known Homebrew directories.
+3. It runs the configured version command with a timeout.
+4. CLI distinguishes missing executables from version-probe failures.
+5. Readiness = fully version-verified registered tools / total registered tools × 100.
+6. A missing executable or version warning returns ACTION REQUIRED and exit code 1.
+
+Readiness measures executable/version detection only; it is not an eSim compatibility score.
 
 ### Version and update check
 
-1. Backend calls brew info --json=v2 <formula>.
-2. Installed version is read from the installed array.
-3. Stable version is read from the versions.stable field.
-4. Manager reports whether versions differ; absent metadata is reported as unknown rather than guessed.
-
-### Log inspection
-
-1. User invokes esim-manager logs --lines 30.
-2. CLI reads the last requested number of lines from the application log.
-3. Missing or unreadable log files are reported without a traceback.
+For Homebrew-managed tools, backend reads installed and latest formula/cask metadata. If a custom executable path is configured, update status is reported as externally managed and no package-manager metadata is used for that tool.
 
 ## 6. Error handling and safety
 
-- All subprocess calls use argument arrays with shell=False behavior.
-- Commands have timeouts.
-- Missing Homebrew and unsupported platforms produce clear errors.
-- Installation is verified after package-manager success.
-- Version detection failures are surfaced as warnings instead of being treated as a verified version.
-- Readiness is a package/tool detection metric and does not claim complete eSim compatibility.
-- Tests inject a fake runner; tests never invoke the real package manager.
-- Uninstall is explicit and separate from installation/update operations.
+- Subprocess calls use argument arrays and do not invoke a shell.
+- Package-manager and version commands have bounded timeouts.
+- Unsupported platforms produce clear errors.
+- Installations are verified after package-manager success.
+- Version parsing failures are warnings, not successful verification.
+- Custom paths are excluded from package-manager install/upgrade/uninstall operations.
+- Tests use fake package-manager runners; ordinary unit tests do not modify the host.
+- No Gatekeeper bypass or quarantine removal is performed.
 
 ## 7. Testing strategy
 
-Unit tests cover Homebrew executable discovery with and without PATH, standard-prefix tool discovery, Homebrew command composition, JSON version parsing, malformed metadata, configuration persistence, update comparison, manager operations, dependency status reporting, readiness calculation and health CLI output. Additional macOS integration tests should be run on a real Mac with Homebrew before release. Package installation in integration tests must be opt-in.
+Unit tests cover package command composition, Homebrew metadata parsing, version checks, configuration persistence, executable discovery, manager operations, custom-path safeguards and CLI health output. The developer's earlier local run reported 47 passing tests; the final suite must be rerun after the custom-path safety tests were added.
 
 ## 8. Limitations and future work
 
-- Add Linux and Windows backends with platform-specific integration tests.
-- Add semantic version constraints and compatibility policy per eSim version.
-- Expand dependency checks to cover transitive system libraries and eSim-specific code models.
-- Model non-Homebrew installations and custom paths more comprehensively.
-- Implement transactional rollback and environment manifest export after reviewing eSim packaging invariants.
-- Add GUI only if CLI usability proves insufficient.
+- Add Linux/APT and Windows/Chocolatey backends and CI coverage.
+- GHDL lifecycle management is external in the demonstrated setup; the Docker image update is not automated by IntelliManager.
+- Add semantic version constraints and eSim-release compatibility policy.
+- Validate eSim-specific Ngspice code models, GHDL integration, Icarus Verilog and Verilator integration.
+- Expand dependency checks to required runtime libraries and code models.
+- Add opt-in real package integration tests on clean macOS systems.
