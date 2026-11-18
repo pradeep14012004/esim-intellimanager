@@ -2,7 +2,7 @@
 
 ## 0:00–0:40 — Introduction
 
-eSim IntelliManager is a Python CLI prototype for external EDA tool management. It supports macOS/Homebrew, Debian/Ubuntu APT and partial Windows/Chocolatey package management.
+eSim IntelliManager is a Python CLI for external EDA tool management. It supports macOS/Homebrew, Debian/Ubuntu APT, and Windows/MSYS2 UCRT64 for all four registered tools. A limited Chocolatey fallback is available in ordinary Windows terminals.
 
 ## 0:40–1:20 — Platform and inventory
 
@@ -12,7 +12,7 @@ esim-manager system-info
 esim-manager list
 ```
 
-Explain that Windows currently has verified Chocolatey mappings for Ngspice and KiCad only. GHDL and Verilator package actions are refused where no mapping exists.
+On Windows, run this from the MSYS2 UCRT64 terminal. Explain that the backend uses pacman and package mappings for Ngspice, KiCad, GHDL mcode and Verilator.
 
 ## 1:20–2:20 — Dependency and health reports
 
@@ -21,15 +21,15 @@ esim-manager doctor
 esim-manager health
 ```
 
-On the user's last tested Mac, Ngspice 47, KiCad 10.0.8, GHDL 6.0.0 and Verilator 5.054 were version-detected. That run reported 100% detection readiness. It is not a full eSim compatibility result.
+Show executable discovery and version detection. Clarify that readiness is not full eSim compatibility.
 
-## 2:20–3:10 — GHDL smoke test
+## 2:20–3:10 — Package management
 
-Show the Docker wrapper and the VHDL analysis, elaboration and simulation command sequence. Explain that the image is externally managed; IntelliManager does not currently pull or upgrade it.
+On Windows/MSYS2 UCRT64, demonstrate package lookup and (if appropriate for the demo machine) a package install or update check. Explain that pacman uses full system synchronization with `-Syu`, which can update the MSYS2 environment beyond one tool. On macOS, show Homebrew commands.
 
-## 3:10–4:10 — Platform backend design
+## 3:10–4:10 — Backend architecture
 
-Show `backends/homebrew.py`, `apt.py` and `chocolatey.py`. Explain per-platform package IDs, safe argument-vector subprocess calls, and explicit refusal for unmapped packages.
+Show `backends/homebrew.py`, `apt.py`, `msys2.py` and `chocolatey.py`. Explain platform selection, package identifiers, safe argument-vector subprocess calls, and Chocolatey's limited fallback scope.
 
 ## 4:10–5:00 — Configuration and logs
 
@@ -45,15 +45,14 @@ pytest -v
 python -m pip check
 ```
 
-Show the CI matrix for macOS, Ubuntu and Windows. The latest previously supplied local result was 50 passed before the new platform backend code; rerun the suite and report the actual new result.
+Show the CI matrix for macOS, Ubuntu and Windows. Clarify that package-manager runners are mocked in CI; live Windows package operations are validated separately on a Windows MSYS2 UCRT64 environment.
 
 ## 6:00–6:45 — Limitations
 
-- Windows package mapping is partial.
-- GHDL Docker image lifecycle remains externally managed.
-- Executable/version detection does not verify all eSim code models or project integration.
-- Live package operations require testing on disposable OS environments.
+- Live package actions still require disposable-environment integration tests.
+- GHDL Docker image lifecycle on the demonstrated Mac remains externally managed.
+- Executable/version detection does not verify every eSim code model or project flow.
 
 ## Closing
 
-“The prototype provides one CLI and a shared manager service across three package ecosystems, with explicit support boundaries where package mappings are unavailable. Future work includes GHDL container lifecycle automation and eSim-release-specific integration checks.”
+“The prototype provides a shared Python CLI across Homebrew, APT and MSYS2 UCRT64 package ecosystems, with explicit fallback and compatibility boundaries. Future work includes live platform integration testing and eSim-release-specific project validation.”
