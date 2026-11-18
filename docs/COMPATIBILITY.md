@@ -40,7 +40,7 @@ esim-manager compat --profile profiles/esim-prototype.json
 
 The version numbers above are **illustrative syntax only**, not official eSim requirements. Replace them only with version bounds verified from the exact eSim release documentation/build manifest being targeted.
 
-Supported constraint keys are `min_version` and `max_version`. Versions are compared as numeric dotted components (for example, 1.10 is newer than 1.9). Pre-release semantics and vendor-specific version ordering are not implemented.
+Supported constraint keys are `min_version` and `max_version`. Each configured bound must be a complete numeric dotted version (for example, `1.2` or `1.2.0`); prefixes, suffixes, and pre-release labels are rejected. Versions are compared as numeric dotted components (for example, 1.10 is newer than 1.9), with missing trailing components treated as zero (`1.2` equals `1.2.0`). Pre-release semantics and vendor-specific version ordering are not implemented. If a detected version includes a suffix that cannot be compared safely, a constrained check returns **UNKNOWN** rather than guessing.
 
 ## Result semantics
 
