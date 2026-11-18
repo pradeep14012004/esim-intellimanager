@@ -2,7 +2,7 @@
 
 ## 1. Objective
 
-Automate the management of external EDA tools used with eSim. The initial proof of concept demonstrates installation and version checking while also providing status inspection, update/upgrade commands, basic configuration, dependency reporting and audit logs.
+Automate the management of external EDA tools used with eSim. The initial proof of concept demonstrates installation and version checking while also providing status inspection, update/upgrade commands, basic configuration, dependency reporting, a dependency health summary and audit logs.
 
 ## 2. Scope and platform assumptions
 
@@ -15,7 +15,7 @@ The first backend targets macOS with Homebrew because that is the developer's en
 | Installation management | `manager.py`, `backends/homebrew.py` | `esim-manager install <tool>` and post-install executable verification |
 | Update/upgrade | `manager.py`, `backends/homebrew.py` | `check-update`, `upgrade` |
 | Configuration | `config.py` | JSON settings and custom paths |
-| Dependency checker | `manager.py`, `cli.py` | `doctor` executable/version verification, missing-tool guidance and summary |
+| Dependency checker | `manager.py`, `cli.py` | `doctor` executable/version verification and `health` readiness summary |
 | User interface/logs | `cli.py`, `logging_config.py` | CLI commands, persistent log file and `logs` tail viewer |
 
 ## 4. Module breakdown
@@ -25,6 +25,7 @@ The first backend targets macOS with Homebrew because that is the developer's en
 - **Homebrew backend:** isolates Homebrew command syntax and reads machine-readable formula metadata via `brew info --json=v2`.
 - **Tool manager service:** coordinates installation, post-install verification, inventory, update checks, upgrades and dependency status.
 - **Dependency checker:** inspects each registered executable, invokes its version command with a timeout, and distinguishes missing tools from tools whose version cannot be verified.
+- **Health report:** aggregates inventory into installed, missing, warning and fully verified counts. Readiness percentage equals fully verified tools divided by total registered tools, multiplied by 100.
 - **Configuration manager:** loads and atomically saves user settings and custom executable paths.
 - **Logging:** records operations, outcomes and errors to console and a persistent file. The CLI can display the most recent log lines.
 - **CLI:** exposes user-facing subcommands without embedding package-manager logic in argument handling.
@@ -40,14 +41,14 @@ The first backend targets macOS with Homebrew because that is the developer's en
 5. The manager checks local executable availability again.
 6. Result is logged and returned as a success/failure exit code.
 
-### Dependency verification
+### Dependency health report
 
-1. User invokes `esim-manager doctor`.
-2. Manager iterates over registered EDA tools.
-3. For each tool, it searches configured custom paths and known executable names.
-4. If found, it invokes the configured version command with a bounded timeout.
-5. CLI reports verified versions, missing executables or version-detection warnings.
-6. The summary and process exit code indicate whether all registered tools were verified.
+1. User invokes `esim-manager health`.
+2. Manager checks the registered tool inventory.
+3. CLI counts installed, missing, version-warning and fully verified tools.
+4. Readiness is calculated as fully verified tools divided by all registered tools.
+5. The report lists each tool and its executable path when available.
+6. Missing tools or warnings produce `ACTION REQUIRED`; a fully verified inventory produces `HEALTHY`.
 
 ### Version and update check
 
@@ -69,12 +70,13 @@ The first backend targets macOS with Homebrew because that is the developer's en
 - Missing Homebrew and unsupported platforms produce clear errors.
 - Installation is verified after package-manager success.
 - Version detection failures are surfaced as warnings instead of being treated as a verified version.
+- Readiness is a package/tool detection metric and does not claim complete eSim compatibility.
 - Tests inject a fake runner; tests never invoke the real package manager.
 - Uninstall is explicit and separate from installation/update operations.
 
 ## 7. Testing strategy
 
-Unit tests cover Homebrew command composition, JSON version parsing, malformed metadata, configuration persistence, update comparison, manager operations, dependency status reporting and log-command behavior. Additional macOS integration tests should be run on a real Mac with Homebrew before release. Package installation in integration tests must be opt-in.
+Unit tests cover Homebrew command composition, JSON version parsing, malformed metadata, configuration persistence, update comparison, manager operations, dependency status reporting, readiness calculation and health CLI output. Additional macOS integration tests should be run on a real Mac with Homebrew before release. Package installation in integration tests must be opt-in.
 
 ## 8. Limitations and future work
 
