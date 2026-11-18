@@ -42,6 +42,23 @@ The version numbers above are **illustrative syntax only**, not official eSim re
 
 Supported constraint keys are `min_version` and `max_version`. Each configured bound must be a complete numeric dotted version (for example, `1.2` or `1.2.0`); prefixes, suffixes, and pre-release labels are rejected. Versions are compared as numeric dotted components (for example, 1.10 is newer than 1.9), with missing trailing components treated as zero (`1.2` equals `1.2.0`). Pre-release semantics and vendor-specific version ordering are not implemented. If a detected version includes a suffix that cannot be compared safely, a constrained check returns **UNKNOWN** rather than guessing.
 
+## Evidence-based release profile: eSim 2.6 / Ubuntu 24.04
+
+A starter profile is provided at `profiles/esim-2.6-ubuntu-24.04.json`. It is scoped to Ubuntu 24.04 and the FOSSEE/eSim `v2.6` installer source. It encodes only constraints directly supported by that installer:
+
+- **Ngspice 45.2**: the NGHDL installer identifies its bundled custom `nghdl-simulator` source as ngspice 45.2. This exact source-build pin is not a general compatibility range for arbitrary system Ngspice installations.
+- **KiCad 9 or newer**: the Ubuntu 24.04 installer sets `KICAD_MIN_MAJOR=9`.
+- **Verilator 5 or newer**: the NGHDL installer states that the supported apt toolchain requires Verilator 5 or newer.
+- **GHDL**: required for discovery/version reporting, but no numeric version bound is asserted. The installer requires an LLVM or GCC backend (not mcode) and performs a compile check. IntelliManager's current version-only profile cannot validate the backend or compile capability.
+
+This profile is an evidence-based version preflight, **not proof of complete eSim 2.6 compatibility**. The current checker cannot distinguish the custom NGHDL Ngspice build from a system Ngspice with the same version, verify the GHDL backend, inspect NGHDL code models, or validate the full co-simulation workflow. Do not apply this Ubuntu 24.04 profile to Windows or other Ubuntu releases.
+
+Run it with:
+
+```bash
+esim-manager compat --profile profiles/esim-2.6-ubuntu-24.04.json
+```
+
 ## Result semantics
 
 - **COMPATIBLE**: all required tools were found, their versions were parsed, and all configured numeric bounds passed. If no bounds are configured, this means presence/version preflight only.
