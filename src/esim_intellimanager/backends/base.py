@@ -34,6 +34,10 @@ class PackageManagerBackend(ABC):
         except subprocess.TimeoutExpired as exc:
             return CommandResult(124, exc.stdout or "", f"Command timed out after {timeout}s")
 
+    def package_for(self, spec) -> str:
+        """Resolve a tool registry entry to this backend package identifier."""
+        return spec.brew_formula
+
     @abstractmethod
     def is_available(self) -> bool: ...
 
