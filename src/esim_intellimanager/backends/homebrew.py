@@ -2,9 +2,9 @@
 from __future__ import annotations
 
 import json
-import re
-import shutil
+
 from .base import CommandResult, PackageManagerBackend
+from .discovery import find_executable
 
 
 class HomebrewBackend(PackageManagerBackend):
@@ -12,7 +12,8 @@ class HomebrewBackend(PackageManagerBackend):
 
     def __init__(self, runner=None, brew_path: str | None = None) -> None:
         super().__init__(runner=runner)
-        self.brew_path = brew_path or shutil.which("brew") or "brew"
+        # Do not rely only on PATH: shells and virtual environments may omit it.
+        self.brew_path = brew_path or find_executable(("brew",)) or "brew"
 
     def is_available(self) -> bool:
         result = self.runner([self.brew_path, "--version"], timeout=10)
