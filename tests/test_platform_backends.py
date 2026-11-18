@@ -78,9 +78,10 @@ def test_manager_dispatches_apt_package_identifier(tmp_path):
 
     backend = Backend()
     manager = ToolManager(backend, logging.getLogger("test"), ConfigManager(tmp_path / "cfg.json"))
-    manager.status = lambda key: type("Status", (), {"installed": True})()
+    observations = iter([False, True])
+    manager.status = lambda key: type("Status", (), {"installed": next(observations)})()
     assert manager.install("ngspice") is True
-    assert backend.calls == []
+    assert backend.calls == ["ngspice"]
 
 
 def test_chocolatey_manager_refuses_unmapped_ghdl(tmp_path):
