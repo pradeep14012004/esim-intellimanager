@@ -111,6 +111,13 @@ class ToolManager:
         if self.status(key).installed:
             self.logger.info("%s is already installed; skipping install", spec.display_name)
             return True
+        if self._custom_path_configured(key):
+            self.logger.error(
+                "Cannot install %s through the package backend while a custom executable "
+                "path is configured. Install it using its trusted distribution method, "
+                "then configure the executable path.", spec.display_name,
+            )
+            return False
         result = self.backend.install(spec.brew_formula)
         if result.returncode != 0:
             output = result.stderr or result.stdout
