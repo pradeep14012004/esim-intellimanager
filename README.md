@@ -12,6 +12,7 @@ A modular Python CLI for managing external EDA tools used alongside eSim. It inc
 | Update/upgrade | Package-manager installed/latest metadata and upgrade commands where mappings exist |
 | Configuration | User JSON settings and custom executable paths |
 | Dependency checker | Executable discovery, version probing, warnings and readiness report |
+| Compatibility preflight (prototype) | Profile-based required-tool and optional numeric version-bound checks; not full eSim workflow certification |
 | UI/logging | CLI commands, console/file logs and log-tail view |
 | Cross-platform | macOS/Homebrew; Debian/Ubuntu APT; Windows/MSYS2 UCRT64 with all four tools; limited Chocolatey fallback |
 
@@ -111,7 +112,7 @@ python -m pip check
 
 GitHub Actions runs the unit suite on macOS, Ubuntu and Windows with Python 3.10–3.12. Tests use fake package-manager runners and do not install/remove host software. CI validates command construction and platform selection, not live installation of every package. Windows CI tests the backend logic; run the documented MSYS2 UCRT64 setup for a live Windows package-manager integration test.
 
-## Configuration and logs
+## EDA compatibility preflight (prototype)\n\nThe `compat` command checks required tools and optional user-supplied minimum/maximum numeric dotted-version bounds. The built-in `profiles/esim-prototype.json` requires the four registered tools but intentionally sets no release-specific bounds. Add version constraints only after verifying them against the exact eSim release dependency manifest. See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) for profile syntax, result meanings and limitations. A `COMPATIBLE` result without configured bounds means only that required executables were found and their versions parsed; it does not certify plugins, code models or complete simulation flows.\n\n## Configuration and logs
 
 - Configuration: `$XDG_CONFIG_HOME/esim-intellimanager/config.json`, or `~/.config/esim-intellimanager/config.json`.
 - Logs: `~/.local/state/esim-intellimanager/manager.log`.
@@ -122,7 +123,7 @@ GitHub Actions runs the unit suite on macOS, Ubuntu and Windows with Python 3.10
 ```text
 CLI
  └── ToolManager
-      ├── Tool registry (per-platform package identifiers)
+      ├── Tool registry (per-platform package identifiers)\n      ├── Compatibility preflight (JSON profile + version constraints)
       ├── ConfigManager (settings/custom paths)
       ├── Logger (console + persistent file)
       └── PackageManagerBackend interface
