@@ -175,3 +175,31 @@ def test_classifies_unknown_installation_failure():
         "Some unexpected package installation error"
     )
     assert category == "INSTALLATION FAILED"
+
+
+def test_resolve_executable_uses_homebrew_prefix_without_path(
+    monkeypatch, tmp_path
+):
+    executable = tmp_path / "bin" / "ngspice"
+    executable.parent.mkdir(parents=True)
+    executable.write_text("#!/bin/sh\necho ngspice-47\n", encoding="utf-8")
+    executable.chmod(0o755)
+    monkeypatch.setenv("HOMEBREW_PREFIX", str(tmp_path))
+    monkeypatch.setattr(
+        "esim_intellimanager.backends.discovery.shutil.which",
+        lambda name: None,
+    )
+
+    resolved = ToolManager._resolve_executable("ngspice")
+    assert resolved == str(executable.resolve())
+
+
+def test_custom_executable_path_has_priority(monkeypatch, tmp_path):
+    executable = tmp_path / "custom-ngspice"
+    executable.write_text("#!/bin/sh\necho ngspice-47\n", encoding="utf-8")
+    executable.chmod(0o755)
+
+    resolved = ToolManager._resolve_executable(
+        "ngspice", {"ngspice": str(executable)}
+    )
+    assert resolved == str(executable.resolve())
