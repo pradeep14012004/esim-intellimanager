@@ -1,0 +1,6 @@
+{
+  "ngspice": {"formula": "ngspice", "required": true},
+  "kicad": {"formula": "kicad", "required": true},
+  "ghdl": {"formula": "ghdl", "required": false},
+  "verilator": {"formula": "verilator", "required": false}
+}

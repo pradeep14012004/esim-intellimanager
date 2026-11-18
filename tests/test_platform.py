@@ -1,0 +1,33 @@
+from esim_intellimanager.backends import factory
+
+
+def test_detect_apple_silicon(monkeypatch):
+    monkeypatch.setattr(factory.platform, "system", lambda: "Darwin")
+    monkeypatch.setattr(factory.platform, "machine", lambda: "arm64")
+
+    result = factory.detect_platform()
+
+    assert result["system"] == "macOS"
+    assert result["architecture"] == "Apple Silicon"
+    assert result["support"] == "supported"
+    assert result["package_manager"] == "Homebrew"
+
+
+def test_detect_intel_mac(monkeypatch):
+    monkeypatch.setattr(factory.platform, "system", lambda: "Darwin")
+    monkeypatch.setattr(factory.platform, "machine", lambda: "x86_64")
+
+    result = factory.detect_platform()
+
+    assert result["architecture"] == "Intel"
+    assert result["support"] == "supported"
+
+
+def test_linux_is_reported_unsupported(monkeypatch):
+    monkeypatch.setattr(factory.platform, "system", lambda: "Linux")
+    monkeypatch.setattr(factory.platform, "machine", lambda: "x86_64")
+
+    result = factory.detect_platform()
+
+    assert result["system"] == "Linux"
+    assert result["support"] == "unsupported"

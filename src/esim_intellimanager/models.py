@@ -1,0 +1,41 @@
+"""Shared data structures for the tool manager."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Optional
+
+
+@dataclass(frozen=True)
+class ToolSpec:
+    """Metadata required to detect and manage an external tool."""
+
+    key: str
+    display_name: str
+    brew_formula: str
+    version_args: tuple[str, ...] = ("--version",)
+    version_pattern: Optional[str] = None
+    category: str = "EDA"
+    description: str = ""
+
+
+@dataclass(frozen=True)
+class ToolStatus:
+    """Snapshot of a tool's local installation state."""
+
+    key: str
+    display_name: str
+    installed: bool
+    version: Optional[str] = None
+    executable: Optional[str] = None
+    error: Optional[str] = None
+
+
+@dataclass(frozen=True)
+class UpdateStatus:
+    """Result of checking whether Homebrew has a newer formula version."""
+
+    key: str
+    installed_version: Optional[str]
+    latest_version: Optional[str]
+    update_available: Optional[bool]
+    message: str

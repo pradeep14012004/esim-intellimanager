@@ -1,0 +1,53 @@
+"""Backend interface and safe subprocess utility."""
+from __future__ import annotations
+
+import subprocess
+from abc import ABC, abstractmethod
+from dataclasses import dataclass
+from typing import Sequence
+
+
+@dataclass(frozen=True)
+class CommandResult:
+    returncode: int
+    stdout: str
+    stderr: str = ""
+
+
+class PackageManagerBackend(ABC):
+    name: str
+
+    def __init__(self, runner=None) -> None:
+        self.runner = runner or self._run
+
+    @staticmethod
+    def _run(args: Sequence[str], timeout: int = 60) -> CommandResult:
+        """Run an argument vector without a shell; bound execution time."""
+        try:
+            result = subprocess.run(
+                list(args), capture_output=True, text=True, check=False,
+                timeout=timeout, encoding="utf-8", errors="replace",
+            )
+            return CommandResult(result.returncode, result.stdout or "", result.stderr or "")
+        except FileNotFoundError as exc:
+            return CommandResult(127, "", str(exc))
+        except subprocess.TimeoutExpired as exc:
+            return CommandResult(124, exc.stdout or "", f"Command timed out after {timeout}s")
+
+    @abstractmethod
+    def is_available(self) -> bool: ...
+
+    @abstractmethod
+    def install(self, formula: str) -> CommandResult: ...
+
+    @abstractmethod
+    def upgrade(self, formula: str) -> CommandResult: ...
+
+    @abstractmethod
+    def installed_version(self, formula: str) -> str | None: ...
+
+    @abstractmethod
+    def latest_version(self, formula: str) -> str | None: ...
+
+    @abstractmethod
+    def uninstall(self, formula: str) -> CommandResult: ...
