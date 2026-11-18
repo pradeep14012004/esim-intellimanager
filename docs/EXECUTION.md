@@ -62,7 +62,7 @@ esim-manager config set custom-path ghdl "$HOME/.local/bin/ghdl-docker"
 ghdl-docker --version
 ```
 
-Docker Desktop must be running. On Apple Silicon, this AMD64 image may run under emulation. GHDL is externally managed: IntelliManager can discover and version-check the wrapper, but it will not install, upgrade or uninstall it via Homebrew. Update the image/wrapper separately.
+Docker Desktop must be running. On Apple Silicon, this AMD64 image may run under emulation. GHDL is externally managed: IntelliManager can discover and version-check the wrapper, but it will not install, upgrade or uninstall it via Homebrew. To upgrade GHDL, choose a trusted, explicitly versioned image tag, change the image reference in the wrapper, run `docker pull <image:tag>`, then verify `ghdl-docker --version` and rerun the VHDL smoke test. The documented wrapper is pinned to GHDL 6.0.0, so pulling the same tag does not upgrade GHDL.
 
 To smoke-test a VHDL file in the current directory:
 
