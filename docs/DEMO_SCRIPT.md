@@ -1,10 +1,23 @@
 # 5–7 Minute Demonstration Script
 
-## 0:00–0:40 — Introduction
+## Demo environment
 
-eSim IntelliManager is a Python CLI for external EDA tool management. It supports macOS/Homebrew, Debian/Ubuntu APT, and Windows/MSYS2 UCRT64 for all four registered tools. A limited Chocolatey fallback is available in ordinary Windows terminals.
+The verified demo machine is macOS Apple Silicon with Python 3.11.9 and Homebrew. The installed tools detected on that machine are Ngspice 47, KiCad 10.0.8, GHDL 6.0.0 (Docker wrapper), and Verilator 5.054.
 
-## 0:40–1:20 — Platform and inventory
+Start in the project directory with the virtual environment active:
+
+```bash
+cd ~/Downloads/esim-intellimanager
+source .venv/bin/activate
+```
+
+## 0:00–0:35 — Introduction
+
+**Say:** “eSim IntelliManager is a Python command-line tool for discovering and managing external EDA tools used alongside eSim. It provides a consistent interface for inventory, version checks, dependency health, package operations, configuration and logs.”
+
+## 0:35–1:30 — Show the user interface: platform and inventory
+
+Run:
 
 ```bash
 esim-manager --version
@@ -12,47 +25,108 @@ esim-manager system-info
 esim-manager list
 ```
 
-On Windows, run this from the MSYS2 UCRT64 terminal. Explain that the backend uses pacman and package mappings for Ngspice, KiCad, GHDL mcode and Verilator.
+**Say:** “The CLI detects the operating system, architecture and package-manager backend. The list command displays each registered EDA tool, its detected version and executable path. On this Mac, all four tools are detected.”
 
-## 1:20–2:20 — Dependency and health reports
+Expected inventory on the verified Mac:
+
+- Ngspice 47
+- KiCad 10.0.8
+- GHDL 6.0.0
+- Verilator 5.054
+
+## 1:30–2:20 — Dependency checker and health summary
+
+Run:
 
 ```bash
 esim-manager doctor
 esim-manager health
 ```
 
-Show executable discovery and version detection. Clarify that readiness is not full eSim compatibility.
+**Say:** “The doctor command checks whether each executable can be found and whether its version can be read. The health command summarizes installed, missing and unverified tools. The readiness percentage is a tool-detection metric; it does not claim full eSim compatibility.”
 
-## 2:20–3:10 — Package management
+Expected result on the verified Mac: **4/4 fully verified**.
 
-On Windows/MSYS2 UCRT64, demonstrate package lookup and (if appropriate for the demo machine) a package install or update check. Explain that pacman uses full system synchronization with `-Syu`, which can update the MSYS2 environment beyond one tool. On macOS, show Homebrew commands.
+## 2:20–3:20 — Updates and package actions
 
-## 3:10–4:10 — Backend architecture
+Run:
 
-Show `backends/homebrew.py`, `apt.py`, `msys2.py` and `chocolatey.py`. Explain platform selection, package identifiers, safe argument-vector subprocess calls, and Chocolatey's limited fallback scope.
+```bash
+esim-manager check-update ngspice
+esim-manager install ngspice
+```
 
-## 4:10–5:00 — Configuration and logs
+**Say:** “The update check compares the installed version with package-manager metadata. The install command uses the selected backend and verifies the executable after installation. Since Ngspice is already installed on this demo machine, the manager reports that and skips a redundant installation.”
+
+Do not run an upgrade or uninstall during a presentation unless you have a disposable test environment and have reviewed the package-manager transaction.
+
+For Windows, explain that the primary backend is MSYS2 UCRT64. Its package operations use pacman; `pacman -Syu` can update the whole MSYS2 environment, not only one package. Windows live package installation has not yet been independently demonstrated on this project machine.
+
+## 3:20–4:05 — Configuration
+
+Run:
 
 ```bash
 esim-manager config show
+```
+
+**Say:** “Configuration is stored per user. Custom executable paths allow externally managed tools, such as the GHDL Docker wrapper on this Mac, to be discovered without pretending the package manager owns them.”
+
+Optional, non-destructive inspection:
+
+```bash
+cat ~/.config/esim-intellimanager/config.json
+```
+
+## 4:05–4:50 — Action and error logs
+
+Run:
+
+```bash
 esim-manager logs --lines 30
 ```
 
-## 5:00–6:00 — Tests and CI
+**Say:** “Actions and errors are written with timestamps and severity levels to a persistent log file. The CLI can display the latest entries, making package operations and failures easier to troubleshoot.”
+
+Default log location:
+
+```text
+~/.local/state/esim-intellimanager/manager.log
+```
+
+If the log is empty, perform the safe already-installed Ngspice install command above, then show the log again.
+
+## 4:50–5:45 — Automated tests and cross-platform CI
+
+Run:
 
 ```bash
 pytest -v
 python -m pip check
 ```
 
-Show the CI matrix for macOS, Ubuntu and Windows. Clarify that package-manager runners are mocked in CI; live Windows package operations are validated separately on a Windows MSYS2 UCRT64 environment.
+**Say:** “The local Mac test suite passes 61 tests, and the Python environment reports no broken requirements. GitHub Actions has also passed all nine jobs across macOS, Ubuntu and Windows with Python 3.10, 3.11 and 3.12.”
 
-## 6:00–6:45 — Limitations
+Show the latest successful workflow:
+https://github.com/pradeep14012004/esim-intellimanager/actions/runs/44272255541
 
-- Live package actions still require disposable-environment integration tests.
-- GHDL Docker image lifecycle on the demonstrated Mac remains externally managed.
-- Executable/version detection does not verify every eSim code model or project flow.
+Clarify that CI uses mocked package-manager runners. It validates platform selection and command construction, not live installation of every EDA package.
 
-## Closing
+## 5:45–6:30 — Architecture and limitations
 
-“The prototype provides a shared Python CLI across Homebrew, APT and MSYS2 UCRT64 package ecosystems, with explicit fallback and compatibility boundaries. Future work includes live platform integration testing and eSim-release-specific project validation.”
+Briefly show:
+
+- `src/esim_intellimanager/cli.py` — CLI commands.
+- `src/esim_intellimanager/manager.py` — inventory, installation, update and dependency logic.
+- `src/esim_intellimanager/logging_config.py` — console and persistent file logging.
+- `src/esim_intellimanager/backends/` — Homebrew, APT, MSYS2 and Chocolatey backends.
+
+Mention these limitations accurately:
+
+- The demonstrated Mac's GHDL Docker image lifecycle is externally managed; IntelliManager detects the configured wrapper but does not update its image.
+- Windows MSYS2 backend logic is covered by CI, but live Windows package installation still needs a real MSYS2 UCRT64 integration test.
+- Executable and version detection does not validate every eSim plugin, code model or complete simulation flow.
+
+## Closing statement
+
+“The prototype provides a single CLI for EDA tool inventory, version checks, dependency health, package management, configuration and persistent logs. It supports Homebrew on macOS, APT on Debian/Ubuntu, and MSYS2 UCRT64 on Windows, with a limited Chocolatey fallback. The automated tests pass across the three CI operating systems, while live package integration and eSim-release-specific compatibility remain areas for further validation.”
