@@ -1,0 +1,121 @@
+import logging
+
+import pytest
+
+from esim_intellimanager.compatibility import (
+    DEFAULT_PROFILE,
+    evaluate_compatibility,
+    load_profile,
+    validate_profile,
+)
+from esim_intellimanager.registry import TOOLS
+
+
+class FakeManager:
+    def __init__(self, states):
+        self.states = states
+        self.calls = []
+
+    def status(self, key):
+        self.calls.append(key)
+        return self.states[key]
+
+
+def state(key, installed=True, version="1.2.0", error=None):
+    from types import SimpleNamespace
+    return SimpleNamespace(
+        installed=installed,
+        version=version,
+        error=error,
+    )
+
+
+def all_states(version="1.2.0"):
+    return {key: state(key, version=version) for key in TOOLS}
+
+
+def test_default_profile_requires_registered_tools():
+    profile = validate_profile(DEFAULT_PROFILE)
+    assert set(profile["required_tools"]) == set(TOOLS)
+
+
+def test_all_required_tools_with_no_bounds_are_compatible():
+    manager = FakeManager(all_states())
+    report = evaluate_compatibility(manager, DEFAULT_PROFILE)
+    assert report.status == "COMPATIBLE"
+    assert len(report.items) == 4
+    assert all(item.status == "COMPATIBLE" for item in report.items)
+
+
+def test_missing_required_tool_is_incompatible():
+    states = all_states()
+    states["ghdl"] = state("ghdl", installed=False, version=None)
+    report = evaluate_compatibility(FakeManager(states), DEFAULT_PROFILE)
+    assert report.status == "INCOMPATIBLE"
+    assert next(item for item in report.items if item.key == "ghdl").status == "INCOMPATIBLE"
+
+
+def test_unreadable_version_is_unknown():
+    states = all_states()
+    states["ngspice"] = state("ngspice", version=None, error="version probe failed")
+    report = evaluate_compatibility(FakeManager(states), DEFAULT_PROFILE)
+    assert report.status == "UNKNOWN"
+    assert next(item for item in report.items if item.key == "ngspice").status == "UNKNOWN"
+
+
+def test_minimum_version_boundary_and_failure():
+    profile = {
+        "profile_name": "minimum test",
+        "required_tools": ["ngspice"],
+        "version_constraints": {"ngspice": {"min_version": "1.2.0"}},
+    }
+    assert evaluate_compatibility(FakeManager({"ngspice": state("ngspice", version="1.2.0")}), profile).status == "COMPATIBLE"
+    assert evaluate_compatibility(FakeManager({"ngspice": state("ngspice", version="1.1.9")}), profile).status == "INCOMPATIBLE"
+
+
+def test_maximum_version_boundary_and_failure():
+    profile = {
+        "required_tools": ["ngspice"],
+        "version_constraints": {"ngspice": {"max_version": "2.0"}},
+    }
+    assert evaluate_compatibility(FakeManager({"ngspice": state("ngspice", version="2.0.0")}), profile).status == "COMPATIBLE"
+    assert evaluate_compatibility(FakeManager({"ngspice": state("ngspice", version="2.0.1")}), profile).status == "INCOMPATIBLE"
+
+
+@pytest.mark.parametrize("profile", [
+    [],
+    {"required_tools": []},
+    {"required_tools": ["not-a-tool"]},
+    {"required_tools": ["ngspice", "ngspice"]},
+    {"required_tools": ["ngspice"], "version_constraints": {"kicad": {"min_version": "1"}}},
+    {"required_tools": ["ngspice"], "version_constraints": {"ngspice": {"min_version": "v1"}}},
+    {"required_tools": ["ngspice"], "version_constraints": {"ngspice": {"min_version": "2", "max_version": "1"}}},
+])
+def test_invalid_profiles_are_rejected(profile):
+    with pytest.raises(ValueError):
+        validate_profile(profile)
+
+
+def test_profile_load_from_json(tmp_path):
+    path = tmp_path / "compat.json"
+    path.write_text(
+        '{"profile_name":"local","required_tools":["ngspice"],'
+        '"version_constraints":{"ngspice":{"min_version":"1.0"}}}',
+        encoding="utf-8",
+    )
+    profile = load_profile(path)
+    assert profile["profile_name"] == "local"
+    assert profile["required_tools"] == ["ngspice"]
+
+
+def test_missing_profile_file_has_clear_error(tmp_path):
+    with pytest.raises(ValueError, match="Cannot read compatibility profile"):
+        load_profile(tmp_path / "missing.json")
+
+
+def test_unknown_takes_precedence_over_compatible_but_not_incompatible():
+    states = all_states()
+    states["ghdl"] = state("ghdl", version=None, error="unavailable")
+    assert evaluate_compatibility(FakeManager(states), DEFAULT_PROFILE).status == "UNKNOWN"
+    states["ngspice"] = state("ngspice", installed=False, version=None)
+    assert evaluate_compatibility(FakeManager(states), DEFAULT_PROFILE).status == "INCOMPATIBLE"
