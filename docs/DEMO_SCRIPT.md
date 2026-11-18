@@ -78,7 +78,7 @@ Optional, non-destructive inspection:
 cat ~/.config/esim-intellimanager/config.json
 ```
 
-## 4:05–4:50 — Action and error logs
+## 4:05–4:50 — Compatibility preflight (prototype)\n\nRun:\n\n```bash\nesim-manager compat\nesim-manager compat --profile profiles/esim-prototype.json\n```\n\n**Say:** “The compatibility preflight checks the required tool inventory and optional version bounds from a JSON profile. The bundled profile intentionally does not invent eSim release-specific version requirements. A compatible result means the configured preflight passed; it is not full plugin or simulation-flow certification.”\n\n## 4:50–5:25 — Action and error logs
 
 Run:
 
@@ -96,7 +96,7 @@ Default log location:
 
 If the log is empty, perform the safe already-installed Ngspice install command above, then show the log again.
 
-## 4:50–5:45 — Automated tests and cross-platform CI
+## 5:25–6:15 — Automated tests and cross-platform CI
 
 Run:
 
@@ -112,12 +112,12 @@ https://github.com/pradeep14012004/esim-intellimanager/actions/runs/44272255541
 
 Clarify that CI uses mocked package-manager runners. It validates platform selection and command construction, not live installation of every EDA package.
 
-## 5:45–6:30 — Architecture and limitations
+## 6:15–7:00 — Architecture and limitations
 
 Briefly show:
 
 - `src/esim_intellimanager/cli.py` — CLI commands.
-- `src/esim_intellimanager/manager.py` — inventory, installation, update and dependency logic.
+- `src/esim_intellimanager/manager.py` — inventory, installation, update and dependency logic.\n- `src/esim_intellimanager/compatibility.py` — profile validation and version-bound preflight.
 - `src/esim_intellimanager/logging_config.py` — console and persistent file logging.
 - `src/esim_intellimanager/backends/` — Homebrew, APT, MSYS2 and Chocolatey backends.
 
