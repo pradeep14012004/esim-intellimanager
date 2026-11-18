@@ -25,6 +25,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("list", help="List installation status and versions")
     sub.add_parser("doctor", help="Check required external tools and versions")
+    sub.add_parser("health", help="Display dependency health and readiness report")
     sub.add_parser("system-info", help="Display operating system and architecture")
 
     logs = sub.add_parser("logs", help="Show recent manager log entries")
@@ -118,6 +119,55 @@ def _show_logs(lines: int) -> int:
     return 0
 
 
+def _dependency_counts(statuses):
+    total = len(statuses)
+    installed = sum(1 for status in statuses if status.installed)
+    missing = sum(1 for status in statuses if not status.installed)
+    warnings = sum(
+        1 for status in statuses
+        if status.installed and (status.error or not status.version)
+    )
+    verified = total - missing - warnings
+    readiness = (verified / total * 100) if total else 0.0
+    return {
+        "total": total,
+        "installed": installed,
+        "missing": missing,
+        "warnings": warnings,
+        "verified": verified,
+        "readiness": readiness,
+    }
+
+
+def _show_health_report(statuses) -> int:
+    counts = _dependency_counts(statuses)
+    print("eSim IntelliManager - Dependency Health Report")
+    print("==============================================")
+    print(f"Total registered tools : {counts['total']}")
+    print(f"Installed tools        : {counts['installed']}")
+    print(f"Missing tools          : {counts['missing']}")
+    print(f"Version warnings       : {counts['warnings']}")
+    print(f"Fully verified         : {counts['verified']}")
+    print(f"Readiness              : {counts['readiness']:.1f}%")
+    print("\nTool details")
+    print("------------")
+    for status in statuses:
+        if not status.installed:
+            print(f"[MISSING] {status.display_name} — install with: esim-manager install {status.key}")
+        elif status.error or not status.version:
+            detail = status.error or "Version not detected"
+            print(f"[WARNING] {status.display_name}: {detail}")
+        else:
+            print(f"[OK] {status.display_name}: {status.version}")
+        if status.executable:
+            print(f"       Executable: {status.executable}")
+    if counts["missing"] or counts["warnings"]:
+        print("\nOverall status: ACTION REQUIRED")
+        return 1
+    print("\nOverall status: HEALTHY")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -147,8 +197,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Unsupported environment: {exc}", file=sys.stderr)
         return 2
 
-    if args.command in ("list", "doctor"):
-        statuses = manager.dependency_report() if args.command == "doctor" else manager.inventory()
+    if args.command in ("list", "doctor", "health"):
+        statuses = manager.dependency_report() if args.command in ("doctor", "health") else manager.inventory()
+        if args.command == "health":
+            return _show_health_report(statuses)
         for status in statuses:
             if not status.installed:
                 if args.command == "doctor":
@@ -165,14 +217,15 @@ def main(argv: list[str] | None = None) -> int:
             if status.executable:
                 print(f"       Executable: {status.executable}")
         if args.command == "doctor":
-            missing = [s for s in statuses if not s.installed]
-            warnings = [s for s in statuses if s.installed and (s.error or not s.version)]
-            print(f"\nDependency check: {len(statuses) - len(missing) - len(warnings)}/{len(statuses)} fully verified")
-            if missing:
-                print("Missing tools: " + ", ".join(s.key for s in missing))
-            if warnings:
-                print("Version/verification warnings: " + ", ".join(s.key for s in warnings))
-            return 1 if missing or warnings else 0
+            counts = _dependency_counts(statuses)
+            print(f"\nDependency check: {counts['verified']}/{counts['total']} fully verified")
+            if counts["missing"]:
+                missing = [s.key for s in statuses if not s.installed]
+                print("Missing tools: " + ", ".join(missing))
+            if counts["warnings"]:
+                warnings = [s.key for s in statuses if s.installed and (s.error or not s.version)]
+                print("Version/verification warnings: " + ", ".join(warnings))
+            return 1 if counts["missing"] or counts["warnings"] else 0
         return 0
 
     if args.command == "install":
