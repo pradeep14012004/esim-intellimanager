@@ -7,7 +7,7 @@ from typing import Optional
 
 @dataclass(frozen=True)
 class ToolSpec:
-    """Metadata required to detect and manage an external tool."""
+    """Metadata required to detect and manage an external EDA tool."""
 
     key: str
     display_name: str
@@ -18,6 +18,7 @@ class ToolSpec:
     description: str = ""
     apt_package: Optional[str] = None
     chocolatey_package: Optional[str] = None
+    msys2_package: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -34,7 +35,7 @@ class ToolStatus:
 
 @dataclass(frozen=True)
 class UpdateStatus:
-    """Result of checking whether Homebrew has a newer formula version."""
+    """Result of checking package-manager update metadata."""
 
     key: str
     installed_version: Optional[str]
