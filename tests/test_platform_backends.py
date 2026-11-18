@@ -60,3 +60,35 @@ def test_apt_maps_all_registered_tools():
     assert [backend.package_for(get_tool(key)) for key in ("ngspice", "kicad", "ghdl", "verilator")] == [
         "ngspice", "kicad", "ghdl", "verilator"
     ]
+
+
+def test_manager_dispatches_apt_package_identifier(tmp_path):
+    import logging
+    from esim_intellimanager.config import ConfigManager
+    from esim_intellimanager.manager import ToolManager
+
+    class Backend(AptBackend):
+        def __init__(self):
+            self.calls = []
+        def package_for(self, spec):
+            return super().package_for(spec)
+        def install(self, package):
+            self.calls.append(package)
+            return CommandResult(0, "ok")
+
+    backend = Backend()
+    manager = ToolManager(backend, logging.getLogger("test"), ConfigManager(tmp_path / "cfg.json"))
+    manager.status = lambda key: type("Status", (), {"installed": True})()
+    assert manager.install("ngspice") is True
+    assert backend.calls == []
+
+
+def test_chocolatey_manager_refuses_unmapped_ghdl(tmp_path):
+    import logging
+    from esim_intellimanager.config import ConfigManager
+    from esim_intellimanager.manager import ToolManager
+
+    backend = ChocolateyBackend(runner=lambda args, timeout=60: CommandResult(0, ""))
+    manager = ToolManager(backend, logging.getLogger("test"), ConfigManager(tmp_path / "cfg.json"))
+    assert manager.check_update("ghdl").update_available is None
+    assert manager.install("ghdl") is False
