@@ -8,10 +8,11 @@ A Python CLI for inventory, package installation, version/update checks, upgrade
 
 - macOS: Homebrew backend.
 - Debian/Ubuntu Linux: APT backend.
-- Windows: partial Chocolatey backend; verified package mappings currently exist for Ngspice and KiCad only.
-- GHDL and Verilator have no verified Chocolatey mappings in the registry and package operations are refused for them on Windows.
+- Windows primary path: MSYS2 UCRT64 pacman backend with package mappings for Ngspice, KiCad, GHDL (mcode), and Verilator.
+- Windows fallback: Chocolatey when pacman is unavailable; verified mappings exist for Ngspice and KiCad only.
+- Other Linux distributions and package managers are not supported by the APT adapter.
 
-The APT package identifiers are mapped per tool and package commands use sudo. The Windows backend uses Chocolatey command-line operations; package installation may require an elevated shell. The backends are tested with fake runners in unit tests. Live package installation on each OS remains an integration-test task.
+For complete Windows package management, run IntelliManager from the MSYS2 UCRT64 terminal. The backend invokes pacman and expects the UCRT64 executable directory to be on PATH. MSYS2 is a rolling distribution; package versions follow its repository. Its `pacman -Syu` operation synchronizes/upgrades the MSYS2 system as a whole.
 
 ## 3. Requirements mapping
 
@@ -22,7 +23,7 @@ The APT package identifiers are mapped per tool and package commands use sudo. T
 | Configuration | config.py | User JSON and custom executable paths |
 | Dependency checker | manager.py, cli.py | Executable/version probes and health report |
 | UI/logging | cli.py, logging_config.py | CLI and persistent logs |
-| Cross-platform | factory.py, apt.py, chocolatey.py, homebrew.py | macOS, Debian/Ubuntu and partial Windows backends |
+| Cross-platform | factory.py, apt.py, msys2.py, chocolatey.py, homebrew.py | macOS, Debian/Ubuntu and Windows UCRT64; limited Chocolatey fallback |
 
 ## 4. Components
 
@@ -30,32 +31,44 @@ The APT package identifiers are mapped per tool and package commands use sudo. T
 - Backend interface: common package operations and safe subprocess result handling.
 - Homebrew backend: formula and cask operations.
 - APT backend: dpkg-query/apt-cache metadata and apt-get install/upgrade/remove commands.
-- Chocolatey backend: local package listing, package info, install/upgrade/uninstall.
-- Discovery: configured paths, PATH and standard Homebrew locations.
+- MSYS2 backend: pacman package queries, install, full system upgrade and removal for the four registered Windows packages.
+- Chocolatey backend: local package listing, package info, install/upgrade/uninstall as a limited Windows fallback.
+- Discovery: configured paths, PATH and standard Homebrew locations; UCRT64 tools are found through the UCRT64 PATH.
 - ToolManager: dispatches using the selected backend's package mapping; refuses unmapped packages and custom-path package operations.
 - ConfigManager: user settings and custom paths.
 - CLI: system information, list, doctor, health, package actions, config and logs.
 
-## 5. GHDL handling
+## 5. Windows backend selection
 
-The demonstrated Mac uses an external Docker wrapper. It is discovered and version-checked but its image lifecycle is not currently managed by the package manager. The wrapper's pinned image must be updated separately and verified with a version check plus VHDL smoke test. This is an explicit external-management boundary.
+On Windows, the factory selects MSYS2 UCRT64 when `pacman` is available on PATH; otherwise it selects Chocolatey. The MSYS2 registry mappings are:
+- Ngspice: `mingw-w64-ucrt-x86_64-ngspice`
+- KiCad: `mingw-w64-ucrt-x86_64-kicad`
+- GHDL mcode: `mingw-w64-ucrt-x86_64-ghdl-mcode`
+- Verilator: `mingw-w64-ucrt-x86_64-verilator`
 
-## 6. eSim integration boundary
+These package identifiers are listed in the MSYS2 UCRT64 repository. The user must launch the manager from the MSYS2 UCRT64 environment so pacman and UCRT64 executables are available. If pacman is not found, Chocolatey fallback remains partial.
+
+## 6. GHDL handling on the demonstrated Mac
+
+The demonstrated Mac uses an external Docker wrapper. It is discovered and version-checked but its image lifecycle is not currently managed by the package manager. The wrapper's pinned image must be updated separately and verified with a version check plus VHDL smoke test.
+
+## 7. eSim integration boundary
 
 The current dependency checker probes executable presence and version output. It does not inspect the eSim installation, load simulator plugins, validate Ngspice code models, verify `ghdl.cm`, or test an eSim project. Release-specific compatibility rules cannot safely be inferred from package names or version banners. They must be sourced from the chosen eSim release's build/dependency manifest and validated by integration tests.
 
-## 7. Safety
+## 8. Safety
 
 - Subprocesses use argument arrays and bounded timeouts.
 - APT uses sudo for system package changes.
+- MSYS2 uses pacman non-interactive flags; its full system upgrade can update more than the requested tool.
 - Chocolatey operations are explicit and may need an elevated terminal.
 - Unmapped platform packages and custom executable paths are not passed to package managers.
 - Unit tests use fake runners; they do not modify the host.
 
-## 8. Validation and future work
+## 9. Validation and future work
 
-- Run GitHub Actions on macOS, Ubuntu and Windows.
-- Add live install/upgrade/uninstall integration tests on disposable VMs.
-- Add a first-class Docker image backend for GHDL if automated container lifecycle is required.
+- Unit tests and CI cover backend command construction and platform selection.
+- Run live install/upgrade/uninstall integration tests on disposable VMs for each platform.
+- Validate the Windows MSYS2 UCRT64 package operations on a real Windows host.
+- Add a first-class Docker image backend for GHDL on systems where container lifecycle automation is desired.
 - Build eSim release compatibility profiles from official release dependency manifests and test actual sample designs.
-- Add missing Chocolatey packages only after verifying maintained package IDs and executable paths.
