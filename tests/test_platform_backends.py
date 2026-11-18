@@ -1,6 +1,7 @@
 from esim_intellimanager.backends.apt import AptBackend
 from esim_intellimanager.backends.base import CommandResult
 from esim_intellimanager.backends.chocolatey import ChocolateyBackend
+from esim_intellimanager.backends.msys2 import Msys2Backend
 from esim_intellimanager.registry import get_tool
 
 
@@ -59,6 +60,40 @@ def test_apt_maps_all_registered_tools():
     backend = AptBackend(runner=lambda args, timeout=60: CommandResult(0, ""))
     assert [backend.package_for(get_tool(key)) for key in ("ngspice", "kicad", "ghdl", "verilator")] == [
         "ngspice", "kicad", "ghdl", "verilator"
+    ]
+
+
+def test_msys2_install_upgrade_remove_commands():
+    calls = []
+    backend = Msys2Backend(runner=lambda args, timeout=60: calls.append(args) or CommandResult(0, "ok"))
+    backend.install("mingw-w64-ucrt-x86_64-ngspice")
+    backend.upgrade("mingw-w64-ucrt-x86_64-ngspice")
+    backend.uninstall("mingw-w64-ucrt-x86_64-ngspice")
+    assert calls == [
+        ["pacman", "-Syu", "--noconfirm", "mingw-w64-ucrt-x86_64-ngspice"],
+        ["pacman", "-Syu", "--noconfirm", "mingw-w64-ucrt-x86_64-ngspice"],
+        ["pacman", "-Rns", "--noconfirm", "mingw-w64-ucrt-x86_64-ngspice"],
+    ]
+
+
+def test_msys2_installed_and_latest_version_parsing():
+    def runner(args, timeout=60):
+        if "-Q" in args:
+            return CommandResult(0, "mingw-w64-ucrt-x86_64-ghdl-mcode 6.0.0-4\n")
+        return CommandResult(0, "Repository : ucrt64\nName : package\nVersion : 6.0.0-5\n")
+    backend = Msys2Backend(runner=runner)
+    package = "mingw-w64-ucrt-x86_64-ghdl-mcode"
+    assert backend.installed_version(package) == "6.0.0-4"
+    assert backend.latest_version(package) == "6.0.0-5"
+
+
+def test_msys2_maps_all_four_tools():
+    backend = Msys2Backend(runner=lambda args, timeout=60: CommandResult(0, ""))
+    assert [backend.package_for(get_tool(key)) for key in ("ngspice", "kicad", "ghdl", "verilator")] == [
+        "mingw-w64-ucrt-x86_64-ngspice",
+        "mingw-w64-ucrt-x86_64-kicad",
+        "mingw-w64-ucrt-x86_64-ghdl-mcode",
+        "mingw-w64-ucrt-x86_64-verilator",
     ]
 
 
