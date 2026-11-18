@@ -1,86 +1,99 @@
 # Execution and Testing Instructions
 
-## 1. Install prerequisites
+## 1. Prerequisites
 
-1. Use a supported macOS release and Python 3.10+.
-2. Install Homebrew using the official guide at https://brew.sh/.
-3. Confirm Homebrew is installed. IntelliManager searches PATH and standard prefixes (/opt/homebrew/bin for Apple Silicon and /usr/local/bin for Intel macOS), and respects HOMEBREW_PREFIX. A shell PATH entry is therefore not required for dependency discovery.
+- macOS with Homebrew
+- Python 3.10+
+- Docker Desktop only if using the optional Docker-backed GHDL wrapper
 
-   ~~~bash
-   brew --version
-   ~~~
+Install Homebrew using https://brew.sh/.
 
 ## 2. Install IntelliManager
 
-~~~bash
+```bash
+git clone <private-repository-url>
 cd esim-intellimanager
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -e '.[test]'
-~~~
+```
 
-## 3. Run the prototype
+## 3. Run the CLI
 
-~~~bash
+```bash
 esim-manager --version
+esim-manager system-info
 esim-manager list
 esim-manager doctor
 esim-manager health
 esim-manager logs --lines 30
+```
+
+## 4. Package installation and updates
+
+```bash
 esim-manager install ngspice
 esim-manager check-update ngspice
-~~~
+esim-manager upgrade ngspice
+```
 
-To install the other registered tools, replace ngspice with kicad, ghdl, or verilator. The install/upgrade/uninstall commands change the local machine and require user review and consent before execution. A Homebrew install is not proof that eSim-specific simulator plugins/code models are available.
+The package backend currently supports macOS/Homebrew. KiCad is a cask; Ngspice and Verilator are formulae. Package install/upgrade/uninstall commands modify the host. Review each action before executing.
 
-### Executable discovery
+## 5. Optional Docker-backed GHDL configuration
 
-The dependency checker searches in this order:
-1. A configured custom executable path for the tool.
-2. The current process PATH.
-3. The bin directory under HOMEBREW_PREFIX, when set.
-4. Standard Homebrew locations: /opt/homebrew/bin (Apple Silicon), /usr/local/bin (Intel macOS), and /home/linuxbrew/.linuxbrew/bin (Linuxbrew).
+The developer-tested setup used GHDL 6.0.0 in the Docker image `ghdl/ghdl:6.0.0-llvm-ubuntu-24.04`. Create a wrapper that mounts the current working directory:
 
-The Homebrew backend uses the same discovery strategy to locate the brew executable. This protects detection from shell or virtual-environment PATH omissions; it does not install Homebrew or change the user's shell configuration.
+```bash
+mkdir -p "$HOME/.local/bin"
+cat > "$HOME/.local/bin/ghdl-docker" <<'EOF'
+#!/bin/sh
+exec docker run --rm \
+  --platform linux/amd64 \
+  -v "$PWD:/work" \
+  -w /work \
+  ghdl/ghdl:6.0.0-llvm-ubuntu-24.04 \
+  ghdl "$@"
+EOF
+chmod +x "$HOME/.local/bin/ghdl-docker"
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
+source ~/.zshrc
+esim-manager config set custom-path ghdl "$HOME/.local/bin/ghdl-docker"
+ghdl-docker --version
+```
 
-### Dependency checker
+Docker Desktop must be running. On Apple Silicon, this AMD64 image may run under emulation. GHDL is externally managed: IntelliManager can discover and version-check the wrapper, but it will not install, upgrade or uninstall it via Homebrew. Update the image/wrapper separately.
 
-esim-manager doctor checks every registered tool by locating its executable and running its configured version command. It reports:
-- [OK]: executable found and version detected.
-- [MISSING]: executable not found, with an install command.
-- [WARNING]: executable found but its version could not be verified.
+To smoke-test a VHDL file in the current directory:
 
-### Dependency health report
+```bash
+ghdl-docker -a --std=08 hello.vhd
+ghdl-docker -e --std=08 hello
+ghdl-docker -r --std=08 hello --stop-time=1ns
+```
 
-Run:
+## 6. Configuration and logs
 
-~~~bash
-esim-manager health
-~~~
-
-The report displays total registered, installed, missing, warning and fully verified tool counts. Readiness is calculated as:
-
-fully verified tools / total registered tools × 100
-
-A missing tool or version warning results in ACTION REQUIRED and exit code 1. A fully verified inventory results in HEALTHY and exit code 0. This is a tool-presence health indicator, not a guarantee of eSim compatibility.
-
-### Logs and configuration
-
-~~~bash
-esim-manager logs
-esim-manager logs --lines 100
+```bash
 esim-manager config show
-esim-manager config set auto-update true
-~~~
+esim-manager config set custom-path ghdl "$HOME/.local/bin/ghdl-docker"
+esim-manager logs --lines 100
+```
 
-The log file is stored at ~/.local/state/esim-intellimanager/manager.log. Configuration is stored at the path printed by esim-manager config show.
+A custom path is treated as externally managed. The manager blocks package-manager install, upgrade and uninstall operations for that tool and reports update availability as externally managed.
 
-## 4. Run automated tests
+Configuration: `$XDG_CONFIG_HOME/esim-intellimanager/config.json`, or `~/.config/esim-intellimanager/config.json`.
+Logs: `~/.local/state/esim-intellimanager/manager.log`.
 
-~~~bash
+## 7. Tests
+
+```bash
 pytest -v
 python -m pip check
-~~~
+```
 
-Tests use injected fake commands and temporary directories; they do not install or remove software.
+Unit tests use fake package-manager runners and do not install/remove packages. Rerun these commands after pulling the latest commit and quote the actual final test count.
+
+## 8. Scope and limitations
+
+Only macOS/Homebrew package operations are implemented. Linux/APT and Windows/Chocolatey backends are future work. Tool presence/version detection does not validate all eSim code models, simulator integrations or design flows.
