@@ -203,3 +203,7 @@ def test_custom_executable_path_has_priority(monkeypatch, tmp_path):
         "ngspice", {"ngspice": str(executable)}
     )
     assert resolved == str(executable.resolve())
+
+
+def test_kicad_version_parser_accepts_plain_cli_version():
+    assert ToolManager._parse_version("kicad", "10.0.6\\n") == "10.0.6"
