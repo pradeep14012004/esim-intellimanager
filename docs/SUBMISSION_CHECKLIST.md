@@ -1,65 +1,50 @@
 # Submission Checklist — eSim Autumn/Winter 2026 Internship Task 5
 
-## Prototype and evidence
+## Implementation
 
-- [x] Python CLI prototype created.
-- [x] Registry includes Ngspice, KiCad, GHDL and Verilator.
-- [x] macOS/Homebrew backend implemented, including KiCad cask handling.
-- [x] Install, update-check, upgrade and uninstall workflows implemented for Homebrew-managed packages.
-- [x] Configuration and custom executable paths implemented.
-- [x] Custom paths are treated as externally managed; package operations are blocked for them.
-- [x] Dependency doctor, health report, console/file logging implemented.
-- [x] Unit tests use fake package-manager runners.
-- [x] Docker-backed GHDL 6.0.0 version detection and VHDL smoke test demonstrated on the developer Mac.
-- [ ] Pull latest main and rerun `pytest -v`; save the actual final output.
-- [ ] Rerun `python -m pip check`; save the actual final output.
-- [ ] Record a 5–10 minute demonstration using `docs/DEMO_SCRIPT.md`.
-- [ ] Capture screenshots of system-info, list, doctor, health, config, logs, GHDL smoke test and tests.
+- [x] Python CLI, registry, configuration and logging.
+- [x] macOS/Homebrew backend.
+- [x] Debian/Ubuntu APT backend for all four registered tools.
+- [x] Partial Windows/Chocolatey backend for Ngspice and KiCad.
+- [x] Explicit refusal for unmapped Chocolatey packages (GHDL and Verilator).
+- [x] Custom executable paths and safeguards.
+- [x] Dependency doctor and health report.
+- [x] CI matrix configured for macOS, Ubuntu and Windows, Python 3.10–3.12.
+- [ ] Wait for CI matrix to complete successfully after latest commits.
+- [ ] Run `pytest -v` and `python -m pip check` locally after pulling latest main.
+- [ ] Record demo and capture terminal evidence.
 
-## Latest observed developer-machine evidence
+## Current verified local evidence (before latest platform-backend commits)
 
-The latest user-provided terminal output after the configuration-isolation and custom-path safety fixes showed:
+The user's Mac run reported:
 - 50 tests passed.
-- `python -m pip check`: No broken requirements found.
-- Ngspice 47 detected.
-- KiCad 10.0.8 detected.
-- GHDL 6.0.0 detected through `/Users/pradeepmdoddakaragi/.local/bin/ghdl-docker`.
-- Verilator 5.054 detected.
-- Health: 4/4 version-verified; 100% detection readiness.
-- Separate GHDL sample VHDL analysis, elaboration and simulation succeeded.
+- No broken Python requirements.
+- Ngspice 47, KiCad 10.0.8, GHDL 6.0.0 (Docker wrapper), Verilator 5.054 detected.
+- 4/4 tools version-verified and 100% executable/version readiness.
+- GHDL sample VHDL compile, elaboration and simulation succeeded.
 
-These are verified local observations for the commit the user tested. Rerun tests if any later code or documentation changes affect the application.
+This result predates the new APT/Chocolatey backends and their tests. Do not report it as the final test count for the current repository head until rerun.
 
-## Scope and accurate claims
+## Accurate scope statements
 
-- Implemented package backend: macOS/Homebrew only.
-- Linux/APT and Windows/Chocolatey: not implemented.
-- GHDL in the demonstrated setup: custom Docker wrapper, externally managed. IntelliManager detects and checks its version but does not install, upgrade or uninstall it.
-- Docker GHDL smoke test used the Linux AMD64 image on Apple Silicon; Docker may emulate the image architecture.
-- Readiness percentage means executable found and version parsed. It does not prove complete eSim compatibility.
-- eSim-specific Ngspice code models, `ivlng`, `ghdl.cm`, Icarus Verilog and complete simulation integration are not validated by this prototype.
+- macOS/Homebrew: implemented.
+- Debian/Ubuntu APT: implemented; live package actions still need VM validation.
+- Windows/Chocolatey: partial; only Ngspice and KiCad have package mappings. GHDL and Verilator are intentionally unsupported by this backend.
+- GHDL on the developer Mac is a custom Docker wrapper; image install/update lifecycle is external.
+- Dependency readiness is executable/version detection, not full eSim compatibility.
+- eSim plugin/code-model compatibility and full project flows remain unvalidated.
 
-## Repository access
+## Repository access and submission
 
 Repository: https://github.com/pradeep14012004/esim-intellimanager
 
-- [ ] Change repository visibility to **Private** in GitHub Settings → General → Danger Zone → Change repository visibility.
-- [ ] Verify `Eyantra698Sumanto` retains at least read access after changing visibility; re-invite if required.
-- [ ] Confirm branch `main` contains the final commits.
-- [ ] Verify private visibility using a signed-out/private browser window without exposing credentials.
-
-## Email submission
-
-Send the repository link and documented report to **contact-esim@fossee.in**.
+- [ ] Set repository visibility to Private in GitHub Settings → General → Danger Zone.
+- [ ] Verify `Eyantra698Sumanto` retains read access after the privacy change.
+- [ ] Verify latest main branch and successful cross-platform CI.
+- [ ] Record the 5–10 minute demo.
+- [ ] Email repository URL and report to contact-esim@fossee.in.
 
 Subject:
 `eSim Semester Long Internship - Autumn 2026 Submission Task 5`
 
-Include the repository URL and attach a final PDF report if a separate report is required by the organizers. The repository includes README, design, execution, limitations and demo documents.
-
-## Remaining user actions
-
-1. Pull latest changes and rerun tests/dependency checks.
-2. Record the demo and capture evidence.
-3. Set repository private and verify collaborator access.
-4. Send the submission email.
+A separate PDF report may be required by the internship instructions. Do not claim it was emailed until sent.
