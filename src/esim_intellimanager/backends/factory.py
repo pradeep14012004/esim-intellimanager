@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import platform
+import shutil
 
 from .apt import AptBackend
 from .chocolatey import ChocolateyBackend
 from .homebrew import HomebrewBackend
+from .msys2 import Msys2Backend
 
 
 def _linux_distribution() -> tuple[str, str]:
@@ -20,6 +22,11 @@ def _linux_distribution() -> tuple[str, str]:
 def _supports_apt() -> bool:
     distro, family = _linux_distribution()
     return distro in {"debian", "ubuntu"} or "debian" in family.split()
+
+
+def _msys2_available() -> bool:
+    """MSYS2 pacman is expected on PATH in its UCRT64 terminal."""
+    return shutil.which("pacman") is not None
 
 
 def detect_platform() -> dict[str, str]:
@@ -46,8 +53,10 @@ def detect_platform() -> dict[str, str]:
                 "distribution": distro or "unknown"}
 
     if system == "windows":
+        msys2 = _msys2_available()
         return {"system": "Windows", "machine": machine, "architecture": machine,
-                "support": "partial", "package_manager": "Chocolatey (mapped packages only)"}
+                "support": "supported" if msys2 else "partial",
+                "package_manager": "MSYS2 UCRT64" if msys2 else "Chocolatey (limited fallback)"}
 
     return {"system": platform.system(), "machine": machine, "architecture": machine,
             "support": "unsupported", "package_manager": "none"}
@@ -67,9 +76,11 @@ def create_backend():
             f"detected Linux distribution: {distro or 'unknown'}."
         )
     if system == "windows":
+        if _msys2_available():
+            return Msys2Backend()
         return ChocolateyBackend()
     raise RuntimeError(
         f"No package-manager backend is implemented for {platform.system()}. "
-        "Supported: macOS/Homebrew, Debian/Ubuntu APT, and Windows/Chocolatey "
-        "for tools with a verified package mapping."
+        "Supported: macOS/Homebrew, Debian/Ubuntu APT, and Windows/MSYS2 UCRT64 "
+        "(Chocolatey is a limited fallback)."
     )
