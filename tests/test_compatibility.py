@@ -89,6 +89,9 @@ def test_maximum_version_boundary_and_failure():
     {"required_tools": ["ngspice", "ngspice"]},
     {"required_tools": ["ngspice"], "version_constraints": {"kicad": {"min_version": "1"}}},
     {"required_tools": ["ngspice"], "version_constraints": {"ngspice": {"min_version": "v1"}}},
+    {"required_tools": ["ngspice"], "version_constraints": {"ngspice": {"min_version": "1.2beta"}}},
+    {"required_tools": ["ngspice"], "version_constraints": {"ngspice": {"max_version": "1.2.0-rc1"}}},
+    {"required_tools": ["ngspice"], "version_constraints": {"ngspice": {"min_version": "1..2"}}},
     {"required_tools": ["ngspice"], "version_constraints": {"ngspice": {"min_version": "2", "max_version": "1"}}},
 ])
 def test_invalid_profiles_are_rejected(profile):
@@ -137,3 +140,32 @@ def test_duplicate_version_constraint_keys_after_normalization_are_rejected():
             },
         })
 
+
+
+def test_numeric_dotted_versions_compare_with_zero_padded_components():
+    profile = {
+        "required_tools": ["ngspice"],
+        "version_constraints": {
+            "ngspice": {"min_version": "1.2", "max_version": "1.2.0"},
+        },
+    }
+    report = evaluate_compatibility(
+        FakeManager({"ngspice": state("ngspice", version="1.2.0")}),
+        profile,
+    )
+    assert report.status == "COMPATIBLE"
+
+
+def test_detected_prerelease_version_is_unknown_when_bounds_are_configured():
+    profile = {
+        "required_tools": ["ngspice"],
+        "version_constraints": {"ngspice": {"min_version": "1.2.0"}},
+    }
+    report = evaluate_compatibility(
+        FakeManager({"ngspice": state("ngspice", version="1.2.0-rc1")}),
+        profile,
+    )
+    item = report.items[0]
+    assert report.status == "UNKNOWN"
+    assert item.status == "UNKNOWN"
+    assert "Cannot compare detected version" in item.message

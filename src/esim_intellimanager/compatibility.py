@@ -23,7 +23,7 @@ DEFAULT_PROFILE: dict[str, Any] = {
     "version_constraints": {},
 }
 
-_VERSION_RE = re.compile(r"^\s*(\d+(?:\.\d+)*)")
+_VERSION_RE = re.compile(r"^\s*(\d+(?:\.\d+)*)\s*$")
 
 
 @dataclass(frozen=True)
@@ -44,8 +44,8 @@ class CompatibilityReport:
 
 
 def _version_tuple(value: str) -> tuple[int, ...] | None:
-    """Parse a numeric dotted version prefix without external dependencies."""
-    match = _VERSION_RE.match(value)
+    """Parse a complete numeric dotted version without external dependencies."""
+    match = _VERSION_RE.fullmatch(value)
     if not match:
         return None
     try:
