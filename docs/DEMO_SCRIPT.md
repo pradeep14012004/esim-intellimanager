@@ -1,25 +1,26 @@
 # 5–7 Minute Demonstration Script
 
-This script is designed for the current macOS/Homebrew prototype. Use the real output from your machine; do not claim that missing tools are installed.
+This script reflects the demonstrated Apple Silicon Mac setup. Use live terminal output and distinguish package-managed tools from the custom Docker-backed GHDL executable.
 
 ## Before recording
 
 ```bash
-cd esim-intellimanager
+cd ~/Downloads/esim-intellimanager
 source .venv/bin/activate
+git pull --ff-only origin main
 python -m pip check
 pytest -v
 ```
 
-Expected automated test result at the time of the latest developer run: **42 passed**. Re-run the tests before recording and quote the result you actually see.
+The latest previously supplied run reported **47 passed** and no broken Python requirements. Re-run after pulling the latest changes and quote the new result, including the custom-path regression tests.
 
 ## Demo flow
 
-### 0:00–0:40 — Introduce the problem
+### 0:00–0:40 — Problem and objective
 
-Explain: eSim workflows depend on external EDA tools. IntelliManager provides one CLI to inspect and manage registered tools. The current prototype targets macOS using Homebrew; Linux/APT and Windows/Chocolatey adapters are future work.
+Explain that eSim depends on external EDA tools. IntelliManager centralizes tool inventory, installation, update checks, configuration, dependency health and logs. State clearly that the implemented package backend is macOS/Homebrew.
 
-### 0:40–1:20 — Show system and tool registry
+### 0:40–1:20 — Platform and registry
 
 ```bash
 esim-manager --version
@@ -27,65 +28,70 @@ esim-manager system-info
 esim-manager list
 ```
 
-Explain the four registered tools: Ngspice, KiCad, GHDL and Verilator.
+Show the four registered tools: Ngspice, KiCad, GHDL and Verilator.
 
-### 1:20–2:20 — Dependency checks and health report
+### 1:20–2:20 — Dependency checks
 
 ```bash
 esim-manager doctor
 esim-manager health
 ```
 
-Explain that the checker locates executables, runs their configured version commands and distinguishes missing tools from version-detection warnings. Readiness is calculated from fully verified registered tools divided by the total registered tools.
+On the last supplied host run, all four tools were detected:
+- Ngspice 47
+- KiCad 10.0.8
+- GHDL 6.0.0 through `~/.local/bin/ghdl-docker`
+- Verilator 5.054
 
-If the current machine reports 2/4 tools, say so clearly. Do not present 50% as a software test failure: it is the actual host inventory. Do not edit the registry or health formula merely to inflate the percentage.
+Explain that 100% means all registered executables returned a detectable version. It is not a claim of complete eSim compatibility.
 
-### 2:20–3:20 — Demonstrate PATH-independent discovery
+### 2:20–3:15 — Functional GHDL smoke test
 
 ```bash
-env PATH=/usr/bin:/bin .venv/bin/esim-manager health
+cd ~/ghdl-test
+ghdl-docker -a --std=08 hello.vhd
+ghdl-docker -e --std=08 hello
+ghdl-docker -r --std=08 hello --stop-time=1ns
 ```
 
-Explain that the program still finds Homebrew-installed Ngspice and Verilator under standard Homebrew locations even though Homebrew's bin directory is not in PATH.
+Show the observed report line: `GHDL simulation successful!`. Explain that the wrapper mounts the current directory into a Linux AMD64 container. The test proves this sample compiles, elaborates and simulates; it does not validate the full eSim GHDL integration.
 
-### 3:20–4:20 — Show installation and update workflow
-
-Use a tool that is already installed to show update inspection:
+### 3:15–4:15 — Update and package workflow
 
 ```bash
 esim-manager check-update ngspice
 ```
 
-If you choose to demonstrate a real install, use a missing tool only after reviewing the package command and confirming you want to modify the machine. Homebrew package installation requires network access and may change the host system.
+Explain Homebrew version metadata and upgrade support for package-managed tools. GHDL is configured as a custom executable and is intentionally reported as externally managed. IntelliManager will not run Homebrew install/upgrade/uninstall against that custom path.
 
-### 4:20–5:10 — Configuration and logs
+Only demonstrate a real install/upgrade/uninstall if you intend to modify the Mac and have reviewed the package operation.
+
+### 4:15–5:00 — Configuration and logs
 
 ```bash
-esim-manager config show
-esim-manager config set auto-update true
 esim-manager config show
 esim-manager logs --lines 30
 ```
 
-If you change a setting for the demo, restore it afterwards if it is not your preferred setting.
+Show the custom GHDL path in the configuration.
 
-### 5:10–6:10 — Automated tests and design
+### 5:00–6:00 — Tests and architecture
 
 ```bash
 pytest -v
 python -m pip check
 ```
 
-Briefly show the module layout: CLI, manager, registry, configuration, logging, backend interface, Homebrew backend and executable discovery.
+Briefly explain CLI, manager, registry, config, logging, discovery and Homebrew backend. Tests use fake runners and do not install/remove host software.
 
-### 6:10–6:40 — Limitations and next steps
+### 6:00–6:40 — Limitations
 
-State the limitations honestly:
-- macOS/Homebrew is the implemented package backend.
-- Linux and Windows backends are not implemented.
-- Tool presence/version detection does not prove complete eSim compatibility.
-- eSim-specific Ngspice code models and simulator integration need separate validation.
+- macOS/Homebrew is the only implemented package backend.
+- Linux/APT and Windows/Chocolatey backends are not implemented.
+- GHDL is externally managed through Docker; its lifecycle is outside IntelliManager.
+- Dependency readiness is executable/version detection, not full eSim compatibility.
+- eSim-specific simulator plugins and code models need further validation.
 
-## Suggested closing statement
+## Closing statement
 
-“eSim IntelliManager demonstrates a modular Python CLI for external EDA tool management. It supports installation workflows, version/update checks, configuration, dependency health reporting and logs through a macOS Homebrew backend. Its tests use fake package-manager runners, so the automated test suite does not install or remove software. The next steps are validating additional package types, adding Linux and Windows backends, and checking eSim-specific integration.”
+“eSim IntelliManager is a modular Python CLI prototype for managing external EDA tools. It provides Homebrew installation and upgrade workflows, version checks, custom executable configuration, dependency health reporting and persistent logs. I also demonstrated a working Docker-backed GHDL VHDL smoke test. The current package backend targets macOS; Linux and Windows adapters and deeper eSim integration checks remain future work.”
