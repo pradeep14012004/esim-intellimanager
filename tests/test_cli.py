@@ -61,3 +61,48 @@ def test_doctor_reports_version_verification_warning(monkeypatch, capsys):
     output = capsys.readouterr().out
     assert "[WARNING] KiCad" in output
     assert "version command failed" in output
+
+
+def test_dependency_counts_and_readiness():
+    statuses = [
+        SimpleNamespace(installed=True, version="47", error=None),
+        SimpleNamespace(installed=True, version="5.054", error=None),
+        SimpleNamespace(installed=False, version=None, error=None),
+        SimpleNamespace(installed=True, version=None, error="version unavailable"),
+    ]
+    counts = cli._dependency_counts(statuses)
+    assert counts == {
+        "total": 4, "installed": 3, "missing": 1,
+        "warnings": 1, "verified": 2, "readiness": 50.0,
+    }
+
+
+def test_health_command_displays_report_and_action_required(monkeypatch, capsys):
+    statuses = [
+        SimpleNamespace(key="ngspice", display_name="Ngspice", installed=True,
+                         version="47", executable="/opt/homebrew/bin/ngspice", error=None),
+        SimpleNamespace(key="kicad", display_name="KiCad", installed=False,
+                         version=None, executable=None, error=None),
+    ]
+    manager = SimpleNamespace(dependency_report=lambda: statuses)
+    monkeypatch.setattr(cli, "_manager", lambda: (manager, None))
+
+    assert cli.main(["health"]) == 1
+    output = capsys.readouterr().out
+    assert "Readiness              : 50.0%" in output
+    assert "Overall status: ACTION REQUIRED" in output
+    assert "esim-manager install kicad" in output
+
+
+def test_health_command_healthy_when_all_dependencies_verified(monkeypatch, capsys):
+    statuses = [
+        SimpleNamespace(key="ngspice", display_name="Ngspice", installed=True,
+                         version="47", executable="/opt/homebrew/bin/ngspice", error=None),
+    ]
+    manager = SimpleNamespace(dependency_report=lambda: statuses)
+    monkeypatch.setattr(cli, "_manager", lambda: (manager, None))
+
+    assert cli.main(["health"]) == 0
+    output = capsys.readouterr().out
+    assert "Readiness              : 100.0%" in output
+    assert "Overall status: HEALTHY" in output
