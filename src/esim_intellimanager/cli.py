@@ -189,6 +189,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "compat":
         from .compatibility import evaluate_compatibility, load_profile
         try:
+            manager, _config = _manager()
             profile = load_profile(args.profile)
             report = evaluate_compatibility(manager, profile)
         except ValueError as exc:
@@ -200,7 +201,7 @@ def main(argv: list[str] | None = None) -> int:
         for item in report.items:
             print(f"[{item.status}] {item.display_name}: {item.installed_version or 'not detected'}")
             print(f"       {item.message}")
-        print(f"\\nOverall compatibility: {report.status}")
+        print(f"\nOverall compatibility: {report.status}")
         print(f"Scope: {report.scope_note}")
         return 0 if report.status == "COMPATIBLE" else 1
     if args.command == "config":
