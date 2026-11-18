@@ -28,7 +28,7 @@ A modular Python CLI prototype for managing external EDA tools used alongside eS
 
 The demonstrated Mac uses a custom executable path pointing to `~/.local/bin/ghdl-docker`. This wrapper runs GHDL 6.0.0 in Docker and mounts the current working directory into the container. GHDL version detection and a VHDL analysis/elaboration/simulation smoke test succeeded.
 
-Because this is a custom, externally managed executable, IntelliManager does **not** install, update, upgrade or uninstall it through Homebrew. The manager reports update availability as externally managed and prevents package-manager operations from being applied to that custom path. Update the Docker image/wrapper separately and verify it yourself. The Docker image used in the test is Linux AMD64 and runs under emulation on Apple Silicon.
+Because this is a custom, externally managed executable, IntelliManager does **not** install, update, upgrade or uninstall it through Homebrew. The manager reports update availability as externally managed and prevents package-manager operations from being applied to that custom path. Update the Docker image/wrapper separately and verify it yourself. To upgrade, select a trusted, explicitly versioned GHDL image tag, update the image tag in the wrapper, pull it with `docker pull <image:tag>`, then rerun `ghdl-docker --version` and the VHDL smoke test. The current wrapper is pinned to GHDL 6.0.0; pulling the same tag is not a GHDL version upgrade. The Docker image used in the test is Linux AMD64 and runs under emulation on Apple Silicon.
 
 ## Requirements
 
@@ -107,7 +107,7 @@ pytest -v
 python -m pip check
 ```
 
-The latest user-provided run for this repository state reported **47 tests passed** and **No broken requirements found**. Re-run both commands after pulling the latest commits; the custom-path safety tests added afterwards should also pass.
+The latest user-provided run after the configuration-isolation and custom-path safeguards reported **50 tests passed** and **No broken requirements found**. The same run verified all four tools and reported 100% executable/version detection readiness. Re-run both commands after any subsequent code changes.
 
 ## Configuration and logs
 
