@@ -18,8 +18,8 @@
 
 ## Latest observed developer-machine evidence
 
-The user-provided terminal output before the custom-path safety tests were added showed:
-- 47 tests passed.
+The latest user-provided terminal output after the configuration-isolation and custom-path safety fixes showed:
+- 50 tests passed.
 - `python -m pip check`: No broken requirements found.
 - Ngspice 47 detected.
 - KiCad 10.0.8 detected.
@@ -28,7 +28,7 @@ The user-provided terminal output before the custom-path safety tests were added
 - Health: 4/4 version-verified; 100% detection readiness.
 - Separate GHDL sample VHDL analysis, elaboration and simulation succeeded.
 
-These are historical observations, not a substitute for rerunning tests on the final commit. The test suite has since gained custom-path safety tests; update the count to the actual result.
+These are verified local observations for the commit the user tested. Rerun tests if any later code or documentation changes affect the application.
 
 ## Scope and accurate claims
 
