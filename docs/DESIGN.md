@@ -12,17 +12,18 @@ The first backend targets macOS with Homebrew because that is the developer's en
 
 | Task 5 requirement | Module | Evidence |
 |---|---|---|
-| Installation management | `manager.py`, `backends/homebrew.py` | `esim-manager install <tool>` and post-install executable verification |
-| Update/upgrade | `manager.py`, `backends/homebrew.py` | `check-update`, `upgrade` |
-| Configuration | `config.py` | JSON settings and custom paths |
-| Dependency checker | `manager.py`, `cli.py` | `doctor` executable/version verification and `health` readiness summary |
-| User interface/logs | `cli.py`, `logging_config.py` | CLI commands, persistent log file and `logs` tail viewer |
+| Installation management | manager.py, backends/homebrew.py | esim-manager install <tool> and post-install executable verification |
+| Update/upgrade | manager.py, backends/homebrew.py | check-update, upgrade |
+| Configuration | config.py | JSON settings and custom paths |
+| Dependency checker | manager.py, cli.py | doctor executable/version verification and health readiness summary |
+| User interface/logs | cli.py, logging_config.py | CLI commands, persistent log file and logs tail viewer |
 
 ## 4. Module breakdown
 
 - **Registry:** single source of truth for tool identifiers, Homebrew formula names, executable version commands and descriptive metadata.
 - **Backend interface:** defines package-manager operations and a common command result type.
-- **Homebrew backend:** isolates Homebrew command syntax and reads machine-readable formula metadata via `brew info --json=v2`.
+- **Homebrew backend:** isolates Homebrew command syntax and reads machine-readable formula metadata via brew info --json=v2. Homebrew executable discovery checks PATH, HOMEBREW_PREFIX, and standard installation prefixes.
+- **Executable discovery:** resolves registered tool binaries from configured custom paths, PATH, and standard Homebrew bin directories. This avoids false missing-dependency reports when a shell or virtual environment omits Homebrew from PATH.
 - **Tool manager service:** coordinates installation, post-install verification, inventory, update checks, upgrades and dependency status.
 - **Dependency checker:** inspects each registered executable, invokes its version command with a timeout, and distinguishes missing tools from tools whose version cannot be verified.
 - **Health report:** aggregates inventory into installed, missing, warning and fully verified counts. Readiness percentage equals fully verified tools divided by total registered tools, multiplied by 100.
@@ -34,38 +35,38 @@ The first backend targets macOS with Homebrew because that is the developer's en
 
 ### Installation
 
-1. User invokes `esim-manager install ngspice`.
+1. User invokes esim-manager install ngspice.
 2. CLI resolves the tool in the registry.
-3. Manager checks whether the executable is already present.
-4. If not present, Homebrew backend runs `brew install <formula>` without a shell.
+3. Manager checks whether the executable is already present using custom paths, PATH, and standard Homebrew locations.
+4. If not present, Homebrew backend runs brew install <formula> without a shell.
 5. The manager checks local executable availability again.
 6. Result is logged and returned as a success/failure exit code.
 
 ### Dependency health report
 
-1. User invokes `esim-manager health`.
-2. Manager checks the registered tool inventory.
+1. User invokes esim-manager health.
+2. Manager checks the registered tool inventory using the shared executable-discovery helper.
 3. CLI counts installed, missing, version-warning and fully verified tools.
 4. Readiness is calculated as fully verified tools divided by all registered tools.
 5. The report lists each tool and its executable path when available.
-6. Missing tools or warnings produce `ACTION REQUIRED`; a fully verified inventory produces `HEALTHY`.
+6. Missing tools or warnings produce ACTION REQUIRED; a fully verified inventory produces HEALTHY.
 
 ### Version and update check
 
-1. Backend calls `brew info --json=v2 <formula>`.
-2. Installed version is read from the `installed` array.
-3. Stable version is read from the `versions.stable` field.
+1. Backend calls brew info --json=v2 <formula>.
+2. Installed version is read from the installed array.
+3. Stable version is read from the versions.stable field.
 4. Manager reports whether versions differ; absent metadata is reported as unknown rather than guessed.
 
 ### Log inspection
 
-1. User invokes `esim-manager logs --lines 30`.
+1. User invokes esim-manager logs --lines 30.
 2. CLI reads the last requested number of lines from the application log.
 3. Missing or unreadable log files are reported without a traceback.
 
 ## 6. Error handling and safety
 
-- All subprocess calls use argument arrays with `shell=False` behavior.
+- All subprocess calls use argument arrays with shell=False behavior.
 - Commands have timeouts.
 - Missing Homebrew and unsupported platforms produce clear errors.
 - Installation is verified after package-manager success.
@@ -76,7 +77,7 @@ The first backend targets macOS with Homebrew because that is the developer's en
 
 ## 7. Testing strategy
 
-Unit tests cover Homebrew command composition, JSON version parsing, malformed metadata, configuration persistence, update comparison, manager operations, dependency status reporting, readiness calculation and health CLI output. Additional macOS integration tests should be run on a real Mac with Homebrew before release. Package installation in integration tests must be opt-in.
+Unit tests cover Homebrew executable discovery with and without PATH, standard-prefix tool discovery, Homebrew command composition, JSON version parsing, malformed metadata, configuration persistence, update comparison, manager operations, dependency status reporting, readiness calculation and health CLI output. Additional macOS integration tests should be run on a real Mac with Homebrew before release. Package installation in integration tests must be opt-in.
 
 ## 8. Limitations and future work
 
