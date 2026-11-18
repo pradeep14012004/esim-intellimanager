@@ -26,6 +26,7 @@ def test_detect_intel_mac(monkeypatch):
 def test_linux_is_reported_unsupported(monkeypatch):
     monkeypatch.setattr(factory.platform, "system", lambda: "Linux")
     monkeypatch.setattr(factory.platform, "machine", lambda: "x86_64")
+    monkeypatch.setattr(factory.platform, "freedesktop_os_release", lambda: {"ID": "fedora", "ID_LIKE": "rhel"})
 
     result = factory.detect_platform()
 
