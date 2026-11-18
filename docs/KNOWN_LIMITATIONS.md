@@ -1,19 +1,30 @@
 # Known Limitations and Validation Checklist
 
-- [ ] Validate each supported formula and executable naming on a real Apple Silicon Mac and Intel Mac.
-- [ ] Confirm KiCad version output for the chosen CLI executable; the prototype currently probes `kicad --version`.
-- [ ] Confirm Homebrew JSON metadata represents both formula and cask installations appropriately; only formula records are currently read.
-- [ ] Check update comparison behavior for version strings, prereleases and pinned formulae.
-- [ ] Add an eSim compatibility table backed by release requirements rather than guessed minimum versions.
-- [ ] Add a diagnostic for eSim-specific Ngspice code models, `ivlng`, `ghdl.cm`, Icarus Verilog and Verilator integration. A Homebrew formula can be present while an eSim flow is still unusable.
-- [ ] Add dedicated macOS paths and persistent log location conventions.
-- [ ] Add Linux and Windows adapters and their CI runners before claiming cross-platform support.
-- [ ] Test interactive Homebrew authorization/permission behavior on a clean machine.
+## Implemented scope
 
+- macOS/Homebrew is the only implemented package-manager backend.
+- Linux/APT and Windows/Chocolatey backends are not implemented.
+- The registry contains Ngspice, KiCad, GHDL and Verilator.
+- KiCad uses Homebrew cask-specific install, upgrade, uninstall and version metadata commands.
+- Ngspice and Verilator use Homebrew formula operations.
+- The demonstrated GHDL setup uses a custom Docker wrapper. It is discovered and version-checked, but its installation, image update, upgrade and removal are externally managed and are not performed by IntelliManager.
+- Custom executable paths are deliberately protected from package-manager install/upgrade/uninstall operations. This prevents an unrelated Homebrew package action from being applied to a manually managed tool.
 
-## Current package-source caveat (verified 2026-11-18)
+## GHDL Docker setup caveats
 
-- KiCad is a Homebrew cask, not a formula. The Homebrew backend now uses cask-specific install, upgrade, uninstall and metadata commands for KiCad.
-- GHDL's Homebrew cask is marked deprecated/disabled with disable date 2026-09-01 because of Gatekeeper checks. The project does not bypass macOS security. GHDL must be installed from an upstream release or another trusted method and then registered using the custom executable path setting.
-- The GHDL v6.0.0 release page lists a macOS 15 Apple Silicon LLVM archive with SHA-256 `69beb5913a490b5971980bd045af6a63b6f52e861b444fa990bffac436587478`. Always verify the checksum and stop if macOS blocks execution.
-- The KiCad version checker uses the documented `kicad-cli version` subcommand, whose output is a plain version number.
+- The tested wrapper mounts the current working directory at `/work` inside the container, so source files in the current directory are available to GHDL.
+- The tested image is `ghdl/ghdl:6.0.0-llvm-ubuntu-24.04` with `--platform linux/amd64`.
+- On Apple Silicon this may use emulation and is not native macOS GHDL.
+- Docker Desktop must be running.
+- The smoke test validates one VHDL analysis/elaboration/simulation flow only; it does not prove full eSim integration.
+- Do not disable Gatekeeper or remove quarantine attributes to force an unsigned native binary to run.
+
+## Further validation / future work
+
+- Add and test Linux/APT and Windows/Chocolatey backends before claiming cross-platform package management.
+- Add explicit semantic version constraints and eSim-release compatibility rules.
+- Validate package install/update behavior on clean Apple Silicon and Intel Macs, including Homebrew casks.
+- Add diagnostics for eSim-specific Ngspice code models, `ivlng`, `ghdl.cm`, Icarus Verilog and Verilator integration.
+- Extend dependency checks to relevant system libraries and runtime dependencies.
+- Validate Homebrew metadata and update comparison behavior for prereleases and pinned versions.
+- Add integration tests for real package operations as opt-in tests; ordinary unit tests must continue to use fake runners.
