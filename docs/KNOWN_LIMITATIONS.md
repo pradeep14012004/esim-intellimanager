@@ -1,30 +1,33 @@
 # Known Limitations and Validation Checklist
 
-## Implemented scope
+## Package backends
 
-- macOS/Homebrew is the only implemented package-manager backend.
-- Linux/APT and Windows/Chocolatey backends are not implemented.
-- The registry contains Ngspice, KiCad, GHDL and Verilator.
-- KiCad uses Homebrew cask-specific install, upgrade, uninstall and version metadata commands.
-- Ngspice and Verilator use Homebrew formula operations.
-- The demonstrated GHDL setup uses a custom Docker wrapper. It is discovered and version-checked, but its installation, image update, upgrade and removal are externally managed and are not performed by IntelliManager.
-- Custom executable paths are deliberately protected from package-manager install/upgrade/uninstall operations. This prevents an unrelated Homebrew package action from being applied to a manually managed tool.
+- macOS/Homebrew: implemented, including KiCad cask handling.
+- Debian/Ubuntu APT: implemented for Ngspice, KiCad, GHDL and Verilator. Package versions depend on the configured distribution repositories.
+- Windows/Chocolatey: partial; package identifiers are mapped for Ngspice and KiCad. GHDL and Verilator have no verified Chocolatey mapping and package operations are deliberately rejected.
+- Other Linux distributions and package managers are not supported by the APT adapter.
+- Unit tests use fake runners. Live installation, upgrade and removal need disposable VM integration tests on each platform.
+- APT package actions invoke sudo; Chocolatey may require an elevated terminal.
 
-## GHDL Docker setup caveats
+## GHDL Docker wrapper
 
-- The tested wrapper mounts the current working directory at `/work` inside the container, so source files in the current directory are available to GHDL.
-- The tested image is `ghdl/ghdl:6.0.0-llvm-ubuntu-24.04` with `--platform linux/amd64`.
-- On Apple Silicon this may use emulation and is not native macOS GHDL.
-- Docker Desktop must be running.
-- The smoke test validates one VHDL analysis/elaboration/simulation flow only; it does not prove full eSim integration.
-- Do not disable Gatekeeper or remove quarantine attributes to force an unsigned native binary to run.
+- The demonstrated Mac uses `ghdl/ghdl:6.0.0-llvm-ubuntu-24.04` through a custom wrapper.
+- IntelliManager detects and version-checks the wrapper, but does not manage the Docker image lifecycle.
+- Updating requires changing the image tag, pulling that tag and rerunning the version and VHDL smoke tests.
+- On Apple Silicon, the AMD64 image may run under emulation.
+- This validates a smoke-test design, not full eSim integration.
 
-## Further validation / future work
+## eSim-specific compatibility
 
-- Add and test Linux/APT and Windows/Chocolatey backends before claiming cross-platform package management.
-- Add explicit semantic version constraints and eSim-release compatibility rules.
-- Validate package install/update behavior on clean Apple Silicon and Intel Macs, including Homebrew casks.
-- Add diagnostics for eSim-specific Ngspice code models, `ivlng`, `ghdl.cm`, Icarus Verilog and Verilator integration.
-- Extend dependency checks to relevant system libraries and runtime dependencies.
-- Validate Homebrew metadata and update comparison behavior for prereleases and pinned versions.
-- Add integration tests for real package operations as opt-in tests; ordinary unit tests must continue to use fake runners.
+- Readiness means executable found and version parsed; it is not an eSim compatibility score.
+- The project does not currently inspect an eSim installation or verify its plugin/code-model directories.
+- Ngspice code models such as `d_cosim` and `ivlng`, GHDL integration such as `ghdl.cm`, and other simulator bridges need release-specific validation.
+- A compatibility matrix must be based on the exact eSim release's official dependency manifest/build documentation and successful project-level integration tests. Do not invent minimum versions.
+
+## Future work
+
+- Add a first-class Docker image backend for GHDL lifecycle management.
+- Verify additional Chocolatey package IDs for GHDL and Verilator before adding them.
+- Add live install/update/uninstall tests in disposable macOS, Ubuntu and Windows VMs.
+- Add eSim release profiles, plugin/code-model path checks and actual sample-design integration tests.
+- Add other Linux package backends only with maintained package mappings and CI coverage.
