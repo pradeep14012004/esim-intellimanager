@@ -1,4 +1,5 @@
 import logging
+from pathlib import Path
 
 import pytest
 
@@ -169,3 +170,15 @@ def test_detected_prerelease_version_is_unknown_when_bounds_are_configured():
     assert report.status == "UNKNOWN"
     assert item.status == "UNKNOWN"
     assert "Cannot compare detected version" in item.message
+
+
+def test_esim_26_ubuntu_2404_profile_is_loadable_and_scoped():
+    profile = load_profile(
+        Path(__file__).parents[1] / "profiles" / "esim-2.6-ubuntu-24.04.json"
+    )
+    assert profile["required_tools"] == ["ngspice", "kicad", "ghdl", "verilator"]
+    assert profile["version_constraints"] == {
+        "ngspice": {"min_version": "45.2", "max_version": "45.2"},
+        "kicad": {"min_version": "9"},
+        "verilator": {"min_version": "5"},
+    }
