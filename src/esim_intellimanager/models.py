@@ -12,12 +12,12 @@ class ToolSpec:
     key: str
     display_name: str
     brew_formula: str
-    apt_package: Optional[str] = None
-    chocolatey_package: Optional[str] = None
     version_args: tuple[str, ...] = ("--version",)
     version_pattern: Optional[str] = None
     category: str = "EDA"
     description: str = ""
+    apt_package: Optional[str] = None
+    chocolatey_package: Optional[str] = None
 
 
 @dataclass(frozen=True)
