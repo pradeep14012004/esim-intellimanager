@@ -61,9 +61,10 @@ def create_backend():
     if system == "linux" and _supports_apt():
         return AptBackend()
     if system == "linux":
+        distro, _family = _linux_distribution()
         raise RuntimeError(
             "The APT backend supports Debian/Ubuntu distributions only; "
-            f"detected Linux distribution: {_linux_distribution()[0] or \"unknown\"}."
+            f"detected Linux distribution: {distro or 'unknown'}."
         )
     if system == "windows":
         return ChocolateyBackend()
