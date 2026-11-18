@@ -9,7 +9,7 @@ A modular Python prototype for managing external EDA tools used alongside eSim. 
 - **Tool installation:** installs registered tools through the operating-system package backend and verifies the executable afterwards.
 - **Update checking/upgrading:** checks installed and stable Homebrew formula versions and performs upgrades.
 - **Configuration:** stores user preferences and optional custom executable paths in a user-writable JSON file.
-- **Dependency checks:** `doctor` checks each registered tool's executable, runs its version command, identifies missing tools and reports version-detection warnings with suggested install commands.
+- **Dependency checks:** `doctor` checks each registered tool's executable and version. `health` provides installed/missing/warning counts and a readiness percentage.
 - **User interface and logs:** CLI commands plus console/file logs; `logs` displays the most recent log entries.
 
 ## Supported tools (initial registry)
@@ -47,6 +47,7 @@ python -m pip install -e '.[test]'
 ```bash
 esim-manager list
 esim-manager doctor
+esim-manager health
 esim-manager logs
 esim-manager logs --lines 100
 esim-manager install ngspice
@@ -55,6 +56,8 @@ esim-manager upgrade ngspice
 esim-manager config show
 esim-manager config set auto-update true
 ```
+
+The `health` command reports the total registered tools, installed tools, missing tools, version warnings, fully verified tools and a readiness percentage. Readiness is the percentage of registered tools that are both installed and have a detectable version. A missing tool or version warning produces `ACTION REQUIRED` and exit code 1; all verified tools produce `HEALTHY` and exit code 0.
 
 To uninstall a tool, run `esim-manager uninstall <tool>`. The `install`, `upgrade`, and `uninstall` commands invoke Homebrew and modify the host system. Review the command and confirm the target machine before running them. Tests use fakes and do not install packages.
 
@@ -85,12 +88,13 @@ CLI
            └── HomebrewBackend (macOS)
 ```
 
-The backend receives argument vectors (never shell command strings), has execution timeouts, and exposes install, upgrade, uninstall and version metadata operations. The manager verifies installation after an install command. The dependency checker also verifies executable discovery and version-command output; unknown versions are reported as warnings, not guessed.
+The backend receives argument vectors (never shell command strings), has execution timeouts, and exposes install, upgrade, uninstall and version metadata operations. The manager verifies installation after an install command. The dependency checker verifies executable discovery and version-command output; the health report summarizes this information without guessing unknown versions.
 
 ## Safety and limitations
 
 - Package installation requires network access and Homebrew.
 - Dependency checking covers the four tools in the registry; it is not a transitive Python/system-library resolver and does not validate eSim-specific plugins or code models.
+- Readiness measures tool presence and version detection, not complete eSim compatibility or simulation correctness.
 - Version comparison currently compares Homebrew's stable version strings. It does not yet model semantic compatibility ranges required by specific eSim releases.
 - KiCad's GUI executable and version-banner format vary; version parsing is best-effort and should be validated on the target Mac.
 - A successful Homebrew package install does not prove all eSim simulation flows work. Use eSim's own toolchain checks for project-level dependencies.
