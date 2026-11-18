@@ -28,6 +28,11 @@ def classify_package_error(output: str) -> tuple[str, str]:
             "The configured package source does not provide this package.",
         )
     if any(term in message for term in (
+        "recv failure",
+        "connection reset by peer",
+        "couldn't connect",
+        "curl: (35)",
+        "ssl_connect_error",
         "failed to connect",
         "could not resolve",
         "network is unreachable",
