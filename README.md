@@ -14,14 +14,14 @@ A modular Python prototype for managing external EDA tools used alongside eSim. 
 
 ## Supported tools (initial registry)
 
-| Tool | Homebrew formula | Purpose |
+| Tool | Homebrew package | Purpose |
 |---|---|---|
 | Ngspice | ngspice | SPICE simulation |
-| KiCad | kicad | Schematic and PCB design |
+| KiCad | cask: kicad | Schematic and PCB design |
 | GHDL | ghdl | VHDL simulation |
 | Verilator | verilator | Verilog/SystemVerilog |
 
-The initial platform backend is macOS/Homebrew. Linux/APT and Windows/Chocolatey backends are follow-on adapters, not claimed as implemented in this prototype.
+The initial platform backend is macOS/Homebrew. KiCad is installed as a cask; Ngspice and Verilator are formulae. GHDL is currently unavailable as a Homebrew cask because its cask was disabled by Homebrew security policy, so install it from an upstream release and configure its executable path. Linux/APT and Windows/Chocolatey backends are follow-on adapters, not claimed as implemented in this prototype.
 
 ## Requirements
 
@@ -90,7 +90,7 @@ CLI
            └── HomebrewBackend (macOS)
 ~~~
 
-The backend receives argument vectors (never shell command strings), has execution timeouts, and exposes install, upgrade, uninstall and version metadata operations. The manager verifies installation after a package-manager command. The dependency checker verifies executable discovery and version-command output; discovery checks configured custom paths, PATH, and standard Homebrew bin directories. The health report summarizes this information without guessing unknown versions.
+The backend receives argument vectors (never shell command strings), has execution timeouts, and exposes install, upgrade, uninstall and version metadata operations. It handles KiCad using Homebrew cask-specific commands and formula tools using standard formula commands. The manager verifies installation after a package-manager command. The dependency checker verifies executable discovery and version-command output; discovery checks configured custom paths, PATH, and standard Homebrew bin directories. The health report summarizes this information without guessing unknown versions.
 
 ## Safety and limitations
 
