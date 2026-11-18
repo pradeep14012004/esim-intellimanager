@@ -206,7 +206,7 @@ def test_custom_executable_path_has_priority(monkeypatch, tmp_path):
 
 
 def test_kicad_version_parser_accepts_plain_cli_version():
-    assert ToolManager._parse_version("kicad", "10.0.6\\n") == "10.0.6"
+    assert ToolManager._parse_version("kicad", "10.0.6\n") == "10.0.6"
 
 
 def test_classifies_curl_connection_reset_as_network_failure():
@@ -241,3 +241,54 @@ def test_custom_path_install_upgrade_uninstall_do_not_call_package_backend(tmp_p
     assert manager.upgrade("ghdl") is False
     assert manager.uninstall("ghdl") is False
     assert backend.commands == []
+
+def test_kicad_version_parser_accepts_version_banner():
+    assert ToolManager._parse_version("kicad", "Application: KiCad\nVersion: 10.0.8\n") == "10.0.8"
+
+
+def test_kicad_version_parser_does_not_match_unrelated_library_version():
+    assert ToolManager._parse_version(
+        "kicad", "Qt library 6.8.2\nOpenGL 4.6\n"
+    ) is None
+
+
+def test_version_probe_timeout_has_clear_error(tmp_path, monkeypatch):
+    import subprocess
+    from types import SimpleNamespace
+
+    executable = tmp_path / "ngspice"
+    executable.write_text("#!/bin/sh\n", encoding="utf-8")
+    executable.chmod(0o755)
+    manager = ToolManager(
+        FakeBackend(), logging.getLogger("test"),
+        ConfigManager(tmp_path / "cfg.json"),
+    )
+    monkeypatch.setattr(manager, "_resolve_executable", lambda key, custom=None: str(executable))
+    monkeypatch.setattr(
+        "esim_intellimanager.manager.subprocess.run",
+        lambda *args, **kwargs: (_ for _ in ()).throw(
+            subprocess.TimeoutExpired(cmd="ngspice --version", timeout=15)
+        ),
+    )
+    status = manager.status("ngspice")
+    assert status.installed is True
+    assert status.version is None
+    assert status.error == "Version command timed out after 15 seconds"
+
+
+def test_version_probe_permission_error_has_clear_error(tmp_path, monkeypatch):
+    executable = tmp_path / "ngspice"
+    executable.write_text("#!/bin/sh\n", encoding="utf-8")
+    executable.chmod(0o755)
+    manager = ToolManager(
+        FakeBackend(), logging.getLogger("test"),
+        ConfigManager(tmp_path / "cfg.json"),
+    )
+    monkeypatch.setattr(manager, "_resolve_executable", lambda key, custom=None: str(executable))
+    monkeypatch.setattr(
+        "esim_intellimanager.manager.subprocess.run",
+        lambda *args, **kwargs: (_ for _ in ()).throw(PermissionError("permission denied")),
+    )
+    status = manager.status("ngspice")
+    assert status.installed is True
+    assert status.error == "Permission denied while running the version command"

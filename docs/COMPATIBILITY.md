@@ -50,6 +50,25 @@ Supported constraint keys are `min_version` and `max_version`. Versions are comp
 
 The CLI returns exit code 0 for COMPATIBLE, 1 for INCOMPATIBLE or UNKNOWN, and 2 for invalid/unreadable profiles.
 
+## Version-probe diagnostics
+
+The manager reads version text from both standard output and standard error. A tool that is found but cannot be queried is reported as installed with an **UNKNOWN** version state in the compatibility preflight, rather than being treated as missing. Common launch failures are reported distinctly (timeout, permission denied, executable disappearing, or another operating-system execution error).
+
+KiCad parsing accepts a KiCad-labelled version banner and a standalone version line. It intentionally avoids treating arbitrary numeric versions from unrelated library/build output as the KiCad application version. If a future KiCad release changes its version output format, the result remains unknown until the parser is updated and covered by a regression test.
+
+For manual checks on a Debian/Ubuntu or Windows MSYS2 UCRT64 machine, first install IntelliManager in the documented environment, then run:
+
+```bash
+esim-manager system-info
+esim-manager list
+esim-manager doctor
+esim-manager compat
+python -m pip check
+pytest -v
+```
+
+These commands inspect the environment; they do not install, upgrade, or remove EDA tools. Run them separately on each target OS and retain the output when reporting platform-specific issues.
+
 ## Current scope and limitations
 
 - Uses the existing local tool discovery and version probe; it does not install, update or modify tools.
