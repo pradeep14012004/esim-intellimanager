@@ -9,7 +9,7 @@ TOOLS: dict[str, ToolSpec] = {
     ),
     "kicad": ToolSpec(
         key="kicad", display_name="KiCad", brew_formula="kicad",
-        version_args=("--version",), category="Schematic and PCB",
+        version_args=("version",), category="Schematic and PCB",
         description="Electronic design automation suite.",
     ),
     "ghdl": ToolSpec(
