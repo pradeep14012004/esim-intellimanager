@@ -36,16 +36,16 @@ def classify_package_error(output: str) -> tuple[str, str]:
 
 
 _VERSION_PATTERNS = {
-    "ngspice": re.compile(r"ngspice[- ]?([0-9]+(?:\\.[0-9A-Za-z.-]+)*)", re.I),
+    "ngspice": re.compile(r"ngspice[- ]?([0-9]+(?:\.[0-9A-Za-z.-]+)*)", re.I),
     "kicad": re.compile(
-        r"\\bKiCad(?:\\s+version)?\\s*[:=]?\\s*([0-9]+(?:\\.[0-9A-Za-z.-]+)*)",
+        r"\bKiCad(?:\s+version)?\s*[:=]?\s*([0-9]+(?:\.[0-9A-Za-z.-]+)*)",
         re.I,
     ),
-    "ghdl": re.compile(r"GHDL[^0-9]*([0-9]+(?:\\.[0-9A-Za-z.-]+)*)", re.I),
-    "verilator": re.compile(r"Verilator[^0-9]*([0-9]+(?:\\.[0-9A-Za-z.-]+)*)", re.I),
+    "ghdl": re.compile(r"GHDL[^0-9]*([0-9]+(?:\.[0-9A-Za-z.-]+)*)", re.I),
+    "verilator": re.compile(r"Verilator[^0-9]*([0-9]+(?:\.[0-9A-Za-z.-]+)*)", re.I),
 }
 _KICAD_STANDALONE_VERSION = re.compile(
-    r"(?m)^\\s*([0-9]+(?:\\.[0-9A-Za-z.-]+)*)\\s*$"
+    r"(?m)^\s*([0-9]+(?:\.[0-9A-Za-z.-]+)*)\s*$"
 )
 
 
