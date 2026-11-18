@@ -26,6 +26,7 @@ python -m pip install -e '.[test]'
 esim-manager --version
 esim-manager list
 esim-manager doctor
+esim-manager health
 esim-manager logs --lines 30
 esim-manager install ngspice
 esim-manager check-update ngspice
@@ -40,7 +41,19 @@ To install the other registered tools, replace `ngspice` with `kicad`, `ghdl`, o
 - `[MISSING]`: executable not found, with an install command.
 - `[WARNING]`: executable found but version could not be verified.
 
-The final summary reports how many tools are fully verified. This prototype checks registered external EDA tools; it is not a transitive dependency resolver.
+### Dependency health report
+
+Run:
+
+```bash
+esim-manager health
+```
+
+The report displays total registered, installed, missing, warning and fully verified tool counts. Readiness is calculated as:
+
+`fully verified tools / total registered tools × 100`
+
+A missing tool or version warning results in `ACTION REQUIRED` and exit code 1. A fully verified inventory results in `HEALTHY` and exit code 0. This is a tool-presence health indicator, not a guarantee of eSim compatibility.
 
 ### Logs and configuration
 
