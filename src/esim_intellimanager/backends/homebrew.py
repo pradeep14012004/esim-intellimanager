@@ -7,6 +7,10 @@ from .base import CommandResult, PackageManagerBackend
 from .discovery import find_executable
 
 
+# KiCad is distributed as a Homebrew cask (GUI application), not a formula.
+_CASKS = {"kicad"}
+
+
 class HomebrewBackend(PackageManagerBackend):
     name = "homebrew"
 
@@ -15,32 +19,57 @@ class HomebrewBackend(PackageManagerBackend):
         # Do not rely only on PATH: shells and virtual environments may omit it.
         self.brew_path = brew_path or find_executable(("brew",)) or "brew"
 
+    @staticmethod
+    def _is_cask(package: str) -> bool:
+        return package in _CASKS
+
     def is_available(self) -> bool:
         result = self.runner([self.brew_path, "--version"], timeout=10)
         return result.returncode == 0
 
     def install(self, formula: str) -> CommandResult:
+        if self._is_cask(formula):
+            return self.runner([self.brew_path, "install", "--cask", formula], timeout=1800)
         return self.runner([self.brew_path, "install", formula], timeout=1800)
 
     def upgrade(self, formula: str) -> CommandResult:
-        # brew upgrade is idempotent and only upgrades when a newer formula exists.
+        if self._is_cask(formula):
+            return self.runner([self.brew_path, "upgrade", "--cask", formula], timeout=1800)
         return self.runner([self.brew_path, "upgrade", formula], timeout=1800)
 
     def uninstall(self, formula: str) -> CommandResult:
+        if self._is_cask(formula):
+            return self.runner([self.brew_path, "uninstall", "--cask", formula], timeout=600)
         return self.runner([self.brew_path, "uninstall", formula], timeout=600)
 
     def _info(self, formula: str) -> dict | None:
-        result = self.runner([self.brew_path, "info", "--json=v2", formula], timeout=30)
+        if self._is_cask(formula):
+            args = [self.brew_path, "info", "--json=v2", "--cask", formula]
+            collection = "casks"
+        else:
+            args = [self.brew_path, "info", "--json=v2", formula]
+            collection = "formulae"
+        result = self.runner(args, timeout=30)
         if result.returncode != 0:
             return None
         try:
             payload = json.loads(result.stdout)
-            formulae = payload.get("formulae", [])
-            return formulae[0] if formulae else None
+            entries = payload.get(collection, [])
+            return entries[0] if entries else None
         except (json.JSONDecodeError, TypeError, IndexError):
             return None
 
     def installed_version(self, formula: str) -> str | None:
+        if self._is_cask(formula):
+            result = self.runner(
+                [self.brew_path, "list", "--cask", "--versions", formula], timeout=30
+            )
+            if result.returncode != 0:
+                return None
+            # Homebrew prints: "kicad 10.0.6"
+            parts = result.stdout.strip().split()
+            return parts[-1] if len(parts) >= 2 else None
+
         info = self._info(formula)
         if not info:
             return None
@@ -53,5 +82,8 @@ class HomebrewBackend(PackageManagerBackend):
         info = self._info(formula)
         if not info:
             return None
-        version = info.get("versions", {}).get("stable")
+        if self._is_cask(formula):
+            version = info.get("version")
+        else:
+            version = info.get("versions", {}).get("stable")
         return str(version) if version else None
