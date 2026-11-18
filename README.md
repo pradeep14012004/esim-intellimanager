@@ -6,11 +6,11 @@ A modular Python prototype for managing external EDA tools used alongside eSim. 
 
 ## Implemented Task 5 requirements
 
-- **Tool installation:** installs registered tools through the operating-system package backend.
+- **Tool installation:** installs registered tools through the operating-system package backend and verifies the executable afterwards.
 - **Update checking/upgrading:** checks installed and stable Homebrew formula versions and performs upgrades.
 - **Configuration:** stores user preferences and optional custom executable paths in a user-writable JSON file.
-- **Dependency checks:** reports missing registered tools and detected versions.
-- **User interface and logs:** command-line commands plus console/file logs.
+- **Dependency checks:** `doctor` checks each registered tool's executable, runs its version command, identifies missing tools and reports version-detection warnings with suggested install commands.
+- **User interface and logs:** CLI commands plus console/file logs; `logs` displays the most recent log entries.
 
 ## Supported tools (initial registry)
 
@@ -29,7 +29,7 @@ The initial platform backend is macOS/Homebrew. Linux/APT and Windows/Chocolatey
 - Python 3.10 or newer
 - Homebrew installed and available in `PATH`
 
-Install Homebrew using its official instructions: <https://brew.sh/>.
+Install Homebrew using its official instructions: https://brew.sh/.
 
 ## Setup
 
@@ -47,27 +47,31 @@ python -m pip install -e '.[test]'
 ```bash
 esim-manager list
 esim-manager doctor
+esim-manager logs
+esim-manager logs --lines 100
 esim-manager install ngspice
 esim-manager check-update ngspice
 esim-manager upgrade ngspice
-esim-manager uninstall ngspice
-esim-manager config
+esim-manager config show
+esim-manager config set auto-update true
 ```
 
-The `install`, `upgrade`, and `uninstall` commands invoke Homebrew and modify the host system. Review the command and confirm the target machine before running them. Tests use fakes and do not install packages.
+To uninstall a tool, run `esim-manager uninstall <tool>`. The `install`, `upgrade`, and `uninstall` commands invoke Homebrew and modify the host system. Review the command and confirm the target machine before running them. Tests use fakes and do not install packages.
 
 ## Testing
 
 ```bash
-pytest
+pytest -v
+python -m pip check
 ```
 
 ## Configuration and logs
 
-- Configuration: `~/Library/Application Support/...` is not used; the default follows `XDG_CONFIG_HOME` or `~/.config/esim-intellimanager/config.json`.
+- Configuration: `$XDG_CONFIG_HOME/esim-intellimanager/config.json`, or `~/.config/esim-intellimanager/config.json` when `XDG_CONFIG_HOME` is not set.
 - Logs: `~/.local/state/esim-intellimanager/manager.log`.
+- View recent log entries with `esim-manager logs --lines 30`.
 
-Both locations can be refined for native macOS conventions in the next iteration. No root privileges are requested by the Python program; Homebrew handles its own permission model.
+No root privileges are requested by the Python program; Homebrew handles its own permission model.
 
 ## Architecture
 
@@ -81,11 +85,12 @@ CLI
            └── HomebrewBackend (macOS)
 ```
 
-The backend receives argument vectors (never shell command strings), has execution timeouts, and exposes install, upgrade, uninstall and version metadata operations. The manager verifies installation after an install command and reports uncertainty explicitly when version metadata is unavailable.
+The backend receives argument vectors (never shell command strings), has execution timeouts, and exposes install, upgrade, uninstall and version metadata operations. The manager verifies installation after an install command. The dependency checker also verifies executable discovery and version-command output; unknown versions are reported as warnings, not guessed.
 
 ## Safety and limitations
 
 - Package installation requires network access and Homebrew.
+- Dependency checking covers the four tools in the registry; it is not a transitive Python/system-library resolver and does not validate eSim-specific plugins or code models.
 - Version comparison currently compares Homebrew's stable version strings. It does not yet model semantic compatibility ranges required by specific eSim releases.
 - KiCad's GUI executable and version-banner format vary; version parsing is best-effort and should be validated on the target Mac.
 - A successful Homebrew package install does not prove all eSim simulation flows work. Use eSim's own toolchain checks for project-level dependencies.
