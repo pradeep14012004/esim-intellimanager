@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 import re
-import shutil
 import subprocess
 from pathlib import Path
 
+from .backends.discovery import find_executable
 from .models import ToolStatus, UpdateStatus
 from .registry import TOOLS, get_tool
 
@@ -67,25 +67,24 @@ class ToolManager:
 
     @staticmethod
     def _resolve_executable(key: str, custom_paths: dict | None = None) -> str | None:
-        candidates = []
         if custom_paths and custom_paths.get(key):
-            candidates.append(str(custom_paths[key]))
-        spec = get_tool(key)
+            custom = Path(str(custom_paths[key])).expanduser()
+            if custom.is_file():
+                import os
+                if os.access(custom, os.X_OK):
+                    return str(custom.resolve())
+            located_custom = find_executable((str(custom_paths[key]),))
+            if located_custom:
+                return located_custom
+
         binary_names = {
             "ngspice": ("ngspice",),
             "kicad": ("kicad-cli", "kicad"),
             "ghdl": ("ghdl",),
             "verilator": ("verilator",),
         }
-        candidates.extend(binary_names.get(key, (spec.brew_formula, key)))
-        for candidate in candidates:
-            candidate_path = Path(candidate).expanduser()
-            if candidate_path.is_file():
-                return str(candidate_path.resolve())
-            path = shutil.which(candidate)
-            if path:
-                return path
-        return None
+        spec = get_tool(key)
+        return find_executable(binary_names.get(key, (spec.brew_formula, key)))
 
     @staticmethod
     def _parse_version(key: str, text: str) -> str | None:
@@ -188,8 +187,8 @@ class ToolManager:
     def dependency_report(self) -> list[ToolStatus]:
         """Check each registered dependency's executable and detectable version.
 
-        A tool is fully verified only when its executable is present and its
-        version command succeeds with a recognizable version string.
+        Discovery checks custom paths, PATH, and standard Homebrew bin directories
+        so shell PATH omissions do not hide installed tools.
         """
         return self.inventory()
 
