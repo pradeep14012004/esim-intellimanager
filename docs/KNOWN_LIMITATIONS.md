@@ -4,10 +4,19 @@
 
 - macOS/Homebrew: implemented, including KiCad cask handling.
 - Debian/Ubuntu APT: implemented for Ngspice, KiCad, GHDL and Verilator. Package versions depend on the configured distribution repositories.
-- Windows/Chocolatey: partial; package identifiers are mapped for Ngspice and KiCad. GHDL and Verilator have no verified Chocolatey mapping and package operations are deliberately rejected.
+- Windows/MSYS2 UCRT64: implemented for Ngspice, KiCad, GHDL mcode and Verilator. Requires running IntelliManager from the MSYS2 UCRT64 terminal with pacman and UCRT64 binaries on PATH.
+- Windows/Chocolatey fallback: limited to Ngspice and KiCad. It is selected when MSYS2 pacman is unavailable.
 - Other Linux distributions and package managers are not supported by the APT adapter.
-- Unit tests use fake runners. Live installation, upgrade and removal need disposable VM integration tests on each platform.
-- APT package actions invoke sudo; Chocolatey may require an elevated terminal.
+- Unit tests use fake runners. Live install, upgrade and removal need integration tests on disposable OS environments.
+- APT package actions invoke sudo; MSYS2 package upgrade uses full system synchronization; Chocolatey may require an elevated terminal.
+
+## Windows MSYS2 notes
+
+- Install MSYS2 and use its UCRT64 terminal, not a generic PowerShell or MSYS shell.
+- The backend invokes `pacman -Syu` for install/upgrade operations to avoid unsupported partial upgrades. This may update the entire MSYS2 environment.
+- Package availability and versions follow the MSYS2 rolling repository.
+- The Chocolatey fallback is deliberately partial if pacman is absent.
+- The project CI tests backend logic with mocked command runners; live Windows package installation has not yet been verified in CI.
 
 ## GHDL Docker wrapper
 
@@ -27,7 +36,6 @@
 ## Future work
 
 - Add a first-class Docker image backend for GHDL lifecycle management.
-- Verify additional Chocolatey package IDs for GHDL and Verilator before adding them.
-- Add live install/update/uninstall tests in disposable macOS, Ubuntu and Windows VMs.
+- Add live install/update/uninstall tests in disposable macOS, Ubuntu and Windows MSYS2 environments.
 - Add eSim release profiles, plugin/code-model path checks and actual sample-design integration tests.
 - Add other Linux package backends only with maintained package mappings and CI coverage.
