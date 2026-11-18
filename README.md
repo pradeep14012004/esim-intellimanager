@@ -112,7 +112,11 @@ python -m pip check
 
 GitHub Actions runs the unit suite on macOS, Ubuntu and Windows with Python 3.10–3.12. Tests use fake package-manager runners and do not install/remove host software. CI validates command construction and platform selection, not live installation of every package. Windows CI tests the backend logic; run the documented MSYS2 UCRT64 setup for a live Windows package-manager integration test.
 
-## EDA compatibility preflight (prototype)\n\nThe `compat` command checks required tools and optional user-supplied minimum/maximum numeric dotted-version bounds. The built-in `profiles/esim-prototype.json` requires the four registered tools but intentionally sets no release-specific bounds. Add version constraints only after verifying them against the exact eSim release dependency manifest. See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) for profile syntax, result meanings and limitations. A `COMPATIBLE` result without configured bounds means only that required executables were found and their versions parsed; it does not certify plugins, code models or complete simulation flows.\n\n## Configuration and logs
+## EDA compatibility preflight (prototype)
+
+The `compat` command checks required tools and optional user-supplied minimum/maximum numeric dotted-version bounds. The built-in `profiles/esim-prototype.json` requires the four registered tools but intentionally sets no release-specific bounds. Add version constraints only after verifying them against the exact eSim release dependency manifest. See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) for profile syntax, result meanings and limitations. A `COMPATIBLE` result without configured bounds means only that required executables were found and their versions parsed; it does not certify plugins, code models or complete simulation flows.
+
+## Configuration and logs
 
 - Configuration: `$XDG_CONFIG_HOME/esim-intellimanager/config.json`, or `~/.config/esim-intellimanager/config.json`.
 - Logs: `~/.local/state/esim-intellimanager/manager.log`.
@@ -123,7 +127,8 @@ GitHub Actions runs the unit suite on macOS, Ubuntu and Windows with Python 3.10
 ```text
 CLI
  └── ToolManager
-      ├── Tool registry (per-platform package identifiers)\n      ├── Compatibility preflight (JSON profile + version constraints)
+      ├── Tool registry (per-platform package identifiers)
+      ├── Compatibility preflight (JSON profile + version constraints)
       ├── ConfigManager (settings/custom paths)
       ├── Logger (console + persistent file)
       └── PackageManagerBackend interface
