@@ -31,3 +31,20 @@ def test_linux_is_reported_unsupported(monkeypatch):
 
     assert result["system"] == "Linux"
     assert result["support"] == "unsupported"
+
+
+def test_linux_selects_apt_backend(monkeypatch):
+    monkeypatch.setattr(factory.platform, "system", lambda: "Linux")
+    backend = factory.create_backend()
+    assert backend.name == "apt"
+    details = factory.detect_platform()
+    assert details["support"] == "supported"
+    assert details["package_manager"] == "APT (Debian/Ubuntu)"
+
+
+def test_windows_selects_chocolatey_backend(monkeypatch):
+    monkeypatch.setattr(factory.platform, "system", lambda: "Windows")
+    backend = factory.create_backend()
+    assert backend.name == "chocolatey"
+    details = factory.detect_platform()
+    assert details["support"] == "partial"
