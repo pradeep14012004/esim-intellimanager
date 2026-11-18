@@ -126,3 +126,16 @@ def test_invalid_custom_tool(tmp_path: Path):
     )
 
     assert handle_config(args, config) == 2
+
+
+def test_nested_default_values_are_not_shared_between_instances(tmp_path):
+    first = ConfigManager(tmp_path / "first.json")
+    second = ConfigManager(tmp_path / "second.json")
+
+    first.data["custom_paths"]["ngspice"] = "/tmp/custom-ngspice"
+    first.data["preferred_tools"].append("custom-tool")
+
+    assert second.data["custom_paths"] == {}
+    assert "custom-tool" not in second.data["preferred_tools"]
+    assert DEFAULT_CONFIG["custom_paths"] == {}
+    assert "custom-tool" not in DEFAULT_CONFIG["preferred_tools"]
