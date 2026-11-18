@@ -207,3 +207,11 @@ def test_custom_executable_path_has_priority(monkeypatch, tmp_path):
 
 def test_kicad_version_parser_accepts_plain_cli_version():
     assert ToolManager._parse_version("kicad", "10.0.6\\n") == "10.0.6"
+
+
+def test_classifies_curl_connection_reset_as_network_failure():
+    category, explanation = classify_package_error(
+        "curl: (35) Recv failure: Connection reset by peer"
+    )
+    assert category == "NETWORK ERROR"
+    assert "network connection" in explanation.lower()
