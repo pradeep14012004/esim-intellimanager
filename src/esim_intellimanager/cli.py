@@ -26,6 +26,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("list", help="List installation status and versions")
     sub.add_parser("doctor", help="Check required external tools and versions")
     sub.add_parser("health", help="Display dependency health and readiness report")
+    compat = sub.add_parser("compat", help="Check tools against an EDA compatibility profile")
+    compat.add_argument("--profile", help="Path to a JSON compatibility profile")
     sub.add_parser("system-info", help="Display operating system and architecture")
 
     logs = sub.add_parser("logs", help="Show recent manager log entries")
@@ -184,6 +186,23 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "logs":
         return _show_logs(args.lines)
+    if args.command == "compat":
+        from .compatibility import evaluate_compatibility, load_profile
+        try:
+            profile = load_profile(args.profile)
+            report = evaluate_compatibility(manager, profile)
+        except ValueError as exc:
+            print(f"Compatibility profile error: {exc}", file=sys.stderr)
+            return 2
+        print("eSim IntelliManager - EDA Compatibility Preflight")
+        print("=================================================")
+        print(f"Profile: {report.profile_name}")
+        for item in report.items:
+            print(f"[{item.status}] {item.display_name}: {item.installed_version or 'not detected'}")
+            print(f"       {item.message}")
+        print(f"\\nOverall compatibility: {report.status}")
+        print(f"Scope: {report.scope_note}")
+        return 0 if report.status == "COMPATIBLE" else 1
     if args.command == "config":
         try:
             return handle_config(args, ConfigManager())
