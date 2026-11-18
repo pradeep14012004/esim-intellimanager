@@ -1,6 +1,6 @@
 # eSim IntelliManager
 
-A modular Python CLI prototype for managing external EDA tools used alongside eSim. It includes macOS/Homebrew, Debian/Ubuntu APT, and a partial Windows/Chocolatey package backend.
+A modular Python CLI for managing external EDA tools used alongside eSim. It includes macOS/Homebrew, Debian/Ubuntu APT, and Windows/MSYS2 UCRT64 package backends, with a limited Chocolatey fallback.
 
 > **Scope:** IntelliManager detects and manages registered external tool packages. It does not certify that the complete eSim application, all simulator plugins, or every project flow is compatible with a particular OS or toolchain version.
 
@@ -8,36 +8,66 @@ A modular Python CLI prototype for managing external EDA tools used alongside eS
 
 | Requirement | Implementation |
 |---|---|
-| Tool installation | Homebrew, APT and Chocolatey package commands, followed by executable verification |
+| Tool installation | Homebrew, APT, MSYS2 UCRT64 and limited Chocolatey package commands, followed by executable verification |
 | Update/upgrade | Package-manager installed/latest metadata and upgrade commands where mappings exist |
 | Configuration | User JSON settings and custom executable paths |
 | Dependency checker | Executable discovery, version probing, warnings and readiness report |
 | UI/logging | CLI commands, console/file logs and log-tail view |
-| Cross-platform | macOS/Homebrew; Debian/Ubuntu APT; partial Windows/Chocolatey (Ngspice and KiCad only) |
+| Cross-platform | macOS/Homebrew; Debian/Ubuntu APT; Windows/MSYS2 UCRT64 with all four tools; limited Chocolatey fallback |
 
 ## Registered tools and platform package coverage
 
-| Tool | Homebrew | Debian/Ubuntu APT | Windows Chocolatey |
-|---|---|---|---|
-| Ngspice | ngspice | ngspice | ngspice |
-| KiCad | cask: kicad | kicad | kicad |
-| GHDL | custom Docker wrapper in demonstrated setup; Homebrew cask unavailable | ghdl | No verified package mapping |
-| Verilator | verilator | verilator | No verified package mapping |
+| Tool | Homebrew | Debian/Ubuntu APT | Windows MSYS2 UCRT64 | Windows Chocolatey fallback |
+|---|---|---|---|---|
+| Ngspice | ngspice | ngspice | mingw-w64-ucrt-x86_64-ngspice | ngspice |
+| KiCad | cask: kicad | kicad | mingw-w64-ucrt-x86_64-kicad | kicad |
+| GHDL | custom Docker wrapper in demonstrated setup; Homebrew cask unavailable | ghdl | mingw-w64-ucrt-x86_64-ghdl-mcode | No verified mapping |
+| Verilator | verilator | verilator | mingw-w64-ucrt-x86_64-verilator | No verified mapping |
 
-APT package names are based on Ubuntu package listings. Chocolatey package mappings are limited to packages found in the community repository. Windows is therefore **partial**, not full parity. The Linux backend targets Debian/Ubuntu systems with APT; it is not a generic Linux package backend.
+The Windows primary backend is MSYS2 UCRT64 and supports all four registered tools using packages in the MSYS2 UCRT64 repository. Run IntelliManager from the **MSYS2 UCRT64 terminal**, where `pacman`, Python, and the installed `/ucrt64/bin` executables are on PATH. If pacman is not available (for example, ordinary PowerShell), the manager falls back to Chocolatey; that fallback supports Ngspice and KiCad only. MSYS2 package names and availability are maintained by the MSYS2 project; package versions follow its rolling repository.
 
-## GHDL Docker lifecycle
+Linux support targets Debian/Ubuntu systems with APT; it is not a generic Linux package backend.
 
-The demonstrated Mac uses a custom executable path pointing to `~/.local/bin/ghdl-docker`, which invokes GHDL 6.0.0 in Docker. IntelliManager detects the wrapper and checks its version, but the wrapper/image is externally managed and the current package lifecycle commands do not install or upgrade that image. Update the pinned image tag in the wrapper, pull that exact image with Docker, then rerun the version check and VHDL smoke test. The AMD64 image runs under emulation on Apple Silicon. This is a documented integration boundary, not native macOS GHDL support.
+## Windows setup (MSYS2 UCRT64)
 
-## Requirements
+1. Install MSYS2 from [msys2.org](https://www.msys2.org/).
+2. Open **MSYS2 UCRT64** from the Start menu (not MSYS, MinGW64, or a regular PowerShell terminal).
+3. Update the base environment when prompted:
+   ```bash
+   pacman -Syu
+   ```
+   If the terminal closes during the core update, reopen MSYS2 UCRT64 and run `pacman -Syu` again until fully updated.
+4. Install Python and pip if needed:
+   ```bash
+   pacman -S --needed mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-python-pip
+   ```
+5. Clone the repository and install IntelliManager:
+   ```bash
+   git clone <private-repository-url>
+   cd esim-intellimanager
+   python -m venv .venv
+   source .venv/bin/activate
+   python -m pip install -e '.[test]'
+   ```
+6. Verify backend selection and inventory:
+   ```bash
+   esim-manager system-info
+   esim-manager list
+   esim-manager doctor
+   ```
 
-- Python 3.10+
-- macOS + Homebrew, Debian/Ubuntu + APT, or Windows + Chocolatey
-- Appropriate privileges for package installation (APT uses sudo; Chocolatey may require an elevated terminal)
-- Docker Desktop only for the optional Docker-backed GHDL wrapper
+Package operations from this terminal use MSYS2 UCRT64:
+```bash
+esim-manager install ngspice
+esim-manager install kicad
+esim-manager install ghdl
+esim-manager install verilator
+esim-manager check-update ngspice
+esim-manager upgrade ngspice
+```
+MSYS2's `pacman -Syu` performs a full system synchronization/upgrade, not an isolated package-only upgrade. Review package-manager prompts and system changes before use.
 
-## Setup
+## macOS / Linux setup
 
 ```bash
 git clone <private-repository-url>
@@ -48,7 +78,7 @@ python -m pip install --upgrade pip
 python -m pip install -e '.[test]'
 ```
 
-On Windows PowerShell, activate with `.venv\Scripts\Activate.ps1` and use `py -m pip install -e ".[test]"`.
+On Windows PowerShell without MSYS2, activate with `.venv\Scripts\Activate.ps1` and use `py -m pip install -e ".[test]"`. This selects the limited Chocolatey fallback.
 
 ## Usage
 
@@ -70,9 +100,7 @@ esim-manager config set auto-update true
 esim-manager config set custom-path ghdl "$HOME/.local/bin/ghdl-docker"
 ```
 
-The selected OS determines the package backend. If a tool has no verified package mapping for that backend, install/update/upgrade/uninstall is refused with a clear message. Custom executable paths are externally managed and are never modified by package-manager operations.
-
-The health readiness percentage is the share of registered tools whose executable is found and whose version command is successfully parsed. It is a detection metric, not a measure of eSim compatibility or simulation correctness.
+Custom executable paths are externally managed and are never modified by package-manager operations. The health readiness percentage is the share of registered tools whose executable is found and whose version command is successfully parsed. It is a detection metric, not a measure of eSim compatibility or simulation correctness.
 
 ## Tests and CI
 
@@ -81,9 +109,7 @@ pytest -v
 python -m pip check
 ```
 
-GitHub Actions runs the unit suite on macOS, Ubuntu and Windows with Python 3.10–3.12. Tests use fake package-manager runners and do not install/remove host software. CI validates command construction and platform selection, not live installation of every package.
-
-Latest user-provided local macOS result: **50 passed**, no broken requirements, all four executables version-detected. The newer APT/Chocolatey backend code and tests have been added after that run; do not quote 50 as the final count until rerunning on the latest commit and checking CI.
+GitHub Actions runs the unit suite on macOS, Ubuntu and Windows with Python 3.10–3.12. Tests use fake package-manager runners and do not install/remove host software. CI validates command construction and platform selection, not live installation of every package. Windows CI tests the backend logic; run the documented MSYS2 UCRT64 setup for a live Windows package-manager integration test.
 
 ## Configuration and logs
 
@@ -102,10 +128,15 @@ CLI
       └── PackageManagerBackend interface
            ├── HomebrewBackend (macOS)
            ├── AptBackend (Debian/Ubuntu)
-           └── ChocolateyBackend (partial Windows mappings)
+           ├── Msys2Backend (Windows UCRT64; all four tools)
+           └── ChocolateyBackend (limited Windows fallback)
 ```
 
-Subprocesses use argument arrays rather than shell command strings and have timeouts. APT installation invokes sudo and may prompt for authorization. Chocolatey installation may require an elevated PowerShell session.
+Subprocesses use argument arrays rather than shell command strings and have timeouts. APT uses sudo; MSYS2 and Chocolatey may require an appropriately privileged terminal.
+
+## GHDL Docker lifecycle on the demonstrated Mac
+
+The demonstrated Mac uses a custom executable path pointing to `~/.local/bin/ghdl-docker`, which invokes GHDL 6.0.0 in Docker. IntelliManager detects the wrapper and checks its version, but the wrapper/image is externally managed and the current package lifecycle commands do not install or upgrade that image.
 
 ## eSim compatibility boundary
 
