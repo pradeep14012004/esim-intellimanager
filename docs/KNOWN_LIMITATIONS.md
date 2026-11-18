@@ -26,7 +26,7 @@
 - On Apple Silicon, the AMD64 image may run under emulation.
 - This validates a smoke-test design, not full eSim integration.
 
-## eSim-specific compatibility
+## Compatibility preflight prototype\n\n- The `compat` command checks required tools and optional user-supplied numeric dotted-version bounds from a JSON profile.\n- The bundled baseline profile has no release-specific version bounds because no verified target-release dependency matrix is bundled.\n- A COMPATIBLE result without bounds means only that executables were found and versions parsed; it is not evidence of full eSim compatibility.\n- Version ordering for pre-release/vendor-specific formats is not implemented.\n\n## eSim-specific compatibility
 
 - Readiness means executable found and version parsed; it is not an eSim compatibility score.
 - The project does not currently inspect an eSim installation or verify its plugin/code-model directories.
@@ -37,5 +37,5 @@
 
 - Add a first-class Docker image backend for GHDL lifecycle management.
 - Add live install/update/uninstall tests in disposable macOS, Ubuntu and Windows MSYS2 environments.
-- Add eSim release profiles, plugin/code-model path checks and actual sample-design integration tests.
+- Add eSim release profiles sourced from official manifests, plugin/code-model path checks and actual sample-design integration tests.\n- Add smoke-test adapters and distinguish tool-version preflight from verified workflow compatibility.
 - Add other Linux package backends only with maintained package mappings and CI coverage.
