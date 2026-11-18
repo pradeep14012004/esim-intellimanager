@@ -1,0 +1,62 @@
+from esim_intellimanager.backends.apt import AptBackend
+from esim_intellimanager.backends.base import CommandResult
+from esim_intellimanager.backends.chocolatey import ChocolateyBackend
+from esim_intellimanager.registry import get_tool
+
+
+def test_apt_install_uses_sudo_and_safe_args():
+    calls = []
+    backend = AptBackend(runner=lambda args, timeout=60: calls.append(args) or CommandResult(0, "ok"))
+    assert backend.install("ngspice").returncode == 0
+    assert calls == [["sudo", "apt-get", "install", "-y", "ngspice"]]
+
+
+def test_apt_reads_dpkg_and_candidate_versions():
+    def runner(args, timeout=60):
+        if args[0] == "dpkg-query":
+            assert args == ["dpkg-query", "-W", "-f=${Version}", "ngspice"]
+            return CommandResult(0, "42+ds-3build1\n")
+        return CommandResult(0, "ngspice:\n  Installed: 42+ds-3build1\n  Candidate: 45.2+ds-1\n")
+    backend = AptBackend(runner=runner)
+    assert backend.installed_version("ngspice") == "42+ds-3build1"
+    assert backend.latest_version("ngspice") == "45.2+ds-1"
+
+
+def test_chocolatey_install_and_upgrade_commands():
+    calls = []
+    backend = ChocolateyBackend(runner=lambda args, timeout=60: calls.append(args) or CommandResult(0, "ok"))
+    backend.install("ngspice")
+    backend.upgrade("ngspice")
+    backend.uninstall("ngspice")
+    assert calls == [
+        ["choco", "install", "ngspice", "-y", "--no-progress"],
+        ["choco", "upgrade", "ngspice", "-y", "--no-progress"],
+        ["choco", "uninstall", "ngspice", "-y", "--no-progress"],
+    ]
+
+
+def test_chocolatey_version_metadata_parsing():
+    def runner(args, timeout=60):
+        if "list" in args:
+            return CommandResult(0, "ngspice|46.0.0\n")
+        return CommandResult(0, "ngspice|47.0.0\n")
+    backend = ChocolateyBackend(runner=runner)
+    assert backend.installed_version("ngspice") == "46.0.0"
+    assert backend.latest_version("ngspice") == "47.0.0"
+
+
+def test_chocolatey_rejects_unmapped_tool():
+    backend = ChocolateyBackend(runner=lambda args, timeout=60: CommandResult(0, ""))
+    try:
+        backend.package_for(get_tool("ghdl"))
+    except ValueError as exc:
+        assert "no verified Chocolatey package mapping" in str(exc)
+    else:
+        raise AssertionError("Unmapped package must not be installed")
+
+
+def test_apt_maps_all_registered_tools():
+    backend = AptBackend(runner=lambda args, timeout=60: CommandResult(0, ""))
+    assert [backend.package_for(get_tool(key)) for key in ("ngspice", "kicad", "ghdl", "verilator")] == [
+        "ngspice", "kicad", "ghdl", "verilator"
+    ]
