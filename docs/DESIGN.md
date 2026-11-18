@@ -75,7 +75,7 @@ For Homebrew-managed tools, backend reads installed and latest formula/cask meta
 
 ## 7. Testing strategy
 
-Unit tests cover package command composition, Homebrew metadata parsing, version checks, configuration persistence, executable discovery, manager operations, custom-path safeguards and CLI health output. The developer's earlier local run reported 47 passing tests; the final suite must be rerun after the custom-path safety tests were added.
+Unit tests cover package command composition, Homebrew metadata parsing, version checks, configuration persistence, executable discovery, manager operations, custom-path safeguards and CLI health output. The latest user-provided local run reported 50 passing tests after the custom-path safety and deep-configuration-isolation tests were added. This is recorded evidence, not a substitute for rerunning CI on future commits.
 
 ## 8. Limitations and future work
 
