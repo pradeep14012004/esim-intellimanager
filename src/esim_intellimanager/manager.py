@@ -53,7 +53,7 @@ def classify_package_error(output: str) -> tuple[str, str]:
 
 _VERSION_PATTERNS = {
     "ngspice": re.compile(r"ngspice[- ]?([0-9]+(?:\.[0-9A-Za-z.-]+)*)", re.I),
-    "kicad": re.compile(r"(?:KiCad|kicad)[^0-9]*([0-9]+(?:\.[0-9]+)+)", re.I),
+    "kicad": re.compile(r"([0-9]+\\.[0-9]+(?:\\.[0-9]+)*)", re.I),
     "ghdl": re.compile(r"GHDL[^0-9]*([0-9]+(?:\.[0-9A-Za-z.-]+)*)", re.I),
     "verilator": re.compile(r"Verilator[^0-9]*([0-9]+(?:\.[0-9A-Za-z.-]+)*)", re.I),
 }
