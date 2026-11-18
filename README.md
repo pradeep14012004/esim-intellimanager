@@ -1,44 +1,41 @@
 # eSim IntelliManager
 
-A modular Python CLI prototype for managing external EDA tools used alongside eSim. The implemented package-management backend targets **macOS with Homebrew**. The design separates the CLI, tool registry, manager service, configuration, logging, executable discovery and package-manager backend.
+A modular Python CLI prototype for managing external EDA tools used alongside eSim. It includes macOS/Homebrew, Debian/Ubuntu APT, and a partial Windows/Chocolatey package backend.
 
-> **Scope:** This project manages external tool packages and checks executable/version availability. It does not claim that the complete eSim desktop application or every eSim simulation flow is validated on macOS. Homebrew Ngspice may not include eSim-specific code models such as `d_cosim` or `ivlng`.
+> **Scope:** IntelliManager detects and manages registered external tool packages. It does not certify that the complete eSim application, all simulator plugins, or every project flow is compatible with a particular OS or toolchain version.
 
 ## Task 5 requirement coverage
 
 | Requirement | Implementation |
 |---|---|
-| Tool installation | Homebrew install workflows for registered formulae/casks, followed by executable verification |
-| Update/upgrade | Homebrew installed/latest version checks and package upgrades for Homebrew-managed tools |
+| Tool installation | Homebrew, APT and Chocolatey package commands, followed by executable verification |
+| Update/upgrade | Package-manager installed/latest metadata and upgrade commands where mappings exist |
 | Configuration | User JSON settings and custom executable paths |
 | Dependency checker | Executable discovery, version probing, warnings and readiness report |
-| UI and logs | CLI commands, console/file logs and log-tail command |
-| Cross-platform | Platform identification; Linux/APT and Windows/Chocolatey package backends are not implemented |
+| UI/logging | CLI commands, console/file logs and log-tail view |
+| Cross-platform | macOS/Homebrew; Debian/Ubuntu APT; partial Windows/Chocolatey (Ngspice and KiCad only) |
 
-## Registered tools
+## Registered tools and platform package coverage
 
-| Tool | Package source | Purpose |
-|---|---|---|
-| Ngspice | Homebrew formula `ngspice` | SPICE simulation |
-| KiCad | Homebrew cask `kicad` | Schematic and PCB design |
-| GHDL | External/custom executable in this demonstrated setup | VHDL simulation |
-| Verilator | Homebrew formula `verilator` | Verilog/SystemVerilog |
+| Tool | Homebrew | Debian/Ubuntu APT | Windows Chocolatey |
+|---|---|---|---|
+| Ngspice | ngspice | ngspice | ngspice |
+| KiCad | cask: kicad | kicad | kicad |
+| GHDL | custom Docker wrapper in demonstrated setup; Homebrew cask unavailable | ghdl | No verified package mapping |
+| Verilator | verilator | verilator | No verified package mapping |
 
-### GHDL management note
+APT package names are based on Ubuntu package listings. Chocolatey package mappings are limited to packages found in the community repository. Windows is therefore **partial**, not full parity. The Linux backend targets Debian/Ubuntu systems with APT; it is not a generic Linux package backend.
 
-The demonstrated Mac uses a custom executable path pointing to `~/.local/bin/ghdl-docker`. This wrapper runs GHDL 6.0.0 in Docker and mounts the current working directory into the container. GHDL version detection and a VHDL analysis/elaboration/simulation smoke test succeeded.
+## GHDL Docker lifecycle
 
-Because this is a custom, externally managed executable, IntelliManager does **not** install, update, upgrade or uninstall it through Homebrew. The manager reports update availability as externally managed and prevents package-manager operations from being applied to that custom path. Update the Docker image/wrapper separately and verify it yourself. To upgrade, select a trusted, explicitly versioned GHDL image tag, update the image tag in the wrapper, pull it with `docker pull <image:tag>`, then rerun `ghdl-docker --version` and the VHDL smoke test. The current wrapper is pinned to GHDL 6.0.0; pulling the same tag is not a GHDL version upgrade. The Docker image used in the test is Linux AMD64 and runs under emulation on Apple Silicon.
+The demonstrated Mac uses a custom executable path pointing to `~/.local/bin/ghdl-docker`, which invokes GHDL 6.0.0 in Docker. IntelliManager detects the wrapper and checks its version, but the wrapper/image is externally managed and the current package lifecycle commands do not install or upgrade that image. Update the pinned image tag in the wrapper, pull that exact image with Docker, then rerun the version check and VHDL smoke test. The AMD64 image runs under emulation on Apple Silicon. This is a documented integration boundary, not native macOS GHDL support.
 
 ## Requirements
 
-- macOS with Homebrew
 - Python 3.10+
-- Docker Desktop only if using the documented Docker-backed GHDL wrapper
-
-Homebrew discovery checks PATH, `HOMEBREW_PREFIX`, `/opt/homebrew/bin` and `/usr/local/bin`. Tool discovery also checks configured custom paths and standard Homebrew locations.
-
-Install Homebrew from https://brew.sh/.
+- macOS + Homebrew, Debian/Ubuntu + APT, or Windows + Chocolatey
+- Appropriate privileges for package installation (APT uses sudo; Chocolatey may require an elevated terminal)
+- Docker Desktop only for the optional Docker-backed GHDL wrapper
 
 ## Setup
 
@@ -50,6 +47,8 @@ source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -e '.[test]'
 ```
+
+On Windows PowerShell, activate with `.venv\Scripts\Activate.ps1` and use `py -m pip install -e ".[test]"`.
 
 ## Usage
 
@@ -71,43 +70,20 @@ esim-manager config set auto-update true
 esim-manager config set custom-path ghdl "$HOME/.local/bin/ghdl-docker"
 ```
 
-Install, upgrade and uninstall commands modify the host system through Homebrew. Review the target and ensure you want the change before executing them. Custom executable paths are treated as externally managed: IntelliManager will not apply Homebrew package operations to them.
+The selected OS determines the package backend. If a tool has no verified package mapping for that backend, install/update/upgrade/uninstall is refused with a clear message. Custom executable paths are externally managed and are never modified by package-manager operations.
 
-The health readiness percentage is the share of registered tools whose executable is found and whose version command is successfully parsed. It is a **detection metric**, not a measure of eSim compatibility or simulation correctness.
+The health readiness percentage is the share of registered tools whose executable is found and whose version command is successfully parsed. It is a detection metric, not a measure of eSim compatibility or simulation correctness.
 
-## GHDL Docker wrapper (optional)
-
-For the tested Docker-backed setup, create the wrapper:
-
-```bash
-mkdir -p "$HOME/.local/bin"
-cat > "$HOME/.local/bin/ghdl-docker" <<'EOF'
-#!/bin/sh
-exec docker run --rm \
-  --platform linux/amd64 \
-  -v "$PWD:/work" \
-  -w /work \
-  ghdl/ghdl:6.0.0-llvm-ubuntu-24.04 \
-  ghdl "$@"
-EOF
-chmod +x "$HOME/.local/bin/ghdl-docker"
-
-echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
-source ~/.zshrc
-esim-manager config set custom-path ghdl "$HOME/.local/bin/ghdl-docker"
-ghdl-docker --version
-```
-
-The wrapper requires Docker Desktop to be running. The `--platform linux/amd64` setting is specific to the tested image and may use emulation on ARM hosts. Do not disable macOS Gatekeeper or remove quarantine attributes to force an unsigned native binary to run.
-
-## Testing
+## Tests and CI
 
 ```bash
 pytest -v
 python -m pip check
 ```
 
-The latest user-provided run after the configuration-isolation and custom-path safeguards reported **50 tests passed** and **No broken requirements found**. The same run verified all four tools and reported 100% executable/version detection readiness. Re-run both commands after any subsequent code changes.
+GitHub Actions runs the unit suite on macOS, Ubuntu and Windows with Python 3.10–3.12. Tests use fake package-manager runners and do not install/remove host software. CI validates command construction and platform selection, not live installation of every package.
+
+Latest user-provided local macOS result: **50 passed**, no broken requirements, all four executables version-detected. The newer APT/Chocolatey backend code and tests have been added after that run; do not quote 50 as the final count until rerunning on the latest commit and checking CI.
 
 ## Configuration and logs
 
@@ -120,20 +96,17 @@ The latest user-provided run after the configuration-isolation and custom-path s
 ```text
 CLI
  └── ToolManager
-      ├── Tool registry
+      ├── Tool registry (per-platform package identifiers)
       ├── ConfigManager (settings/custom paths)
       ├── Logger (console + persistent file)
       └── PackageManagerBackend interface
-           └── HomebrewBackend (macOS)
+           ├── HomebrewBackend (macOS)
+           ├── AptBackend (Debian/Ubuntu)
+           └── ChocolateyBackend (partial Windows mappings)
 ```
 
-Subprocesses are invoked with argument arrays rather than shell command strings and have timeouts. Homebrew cask handling is implemented for KiCad; formula handling is used for Ngspice and Verilator. Custom paths support externally managed tools such as the Docker-backed GHDL wrapper.
+Subprocesses use argument arrays rather than shell command strings and have timeouts. APT installation invokes sudo and may prompt for authorization. Chocolatey installation may require an elevated PowerShell session.
 
-## Known limitations
+## eSim compatibility boundary
 
-- Only macOS/Homebrew package operations are implemented. Linux/APT and Windows/Chocolatey are future work.
-- GHDL in the demonstrated environment is externally managed through Docker; IntelliManager only discovers and version-checks it.
-- Dependency checks cover the four registered tools and their version commands, not all transitive system libraries.
-- eSim-specific Ngspice code models, `ivlng`, `ghdl.cm`, Icarus Verilog and other integration points need separate validation.
-- Version comparison uses package-manager version strings; eSim-release compatibility constraints and semantic compatibility policy are not implemented.
-- Successful installation/version detection does not prove that every eSim design can be simulated.
+Executable/version checks cannot prove that eSim-specific Ngspice code models, `ivlng`, `ghdl.cm`, Icarus Verilog integration, or a particular eSim release's version constraints are satisfied. A compatibility profile must be built from the target eSim release's actual dependency manifest/build instructions and tested against that release. Do not interpret 100% readiness as an eSim compatibility score.
