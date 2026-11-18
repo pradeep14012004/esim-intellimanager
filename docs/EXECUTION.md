@@ -1,15 +1,14 @@
 # Execution and Testing Instructions
 
-## 1. Prerequisites
+## Supported package backends
 
-- macOS with Homebrew
-- Python 3.10+
-- Docker Desktop only if using the optional Docker-backed GHDL wrapper
+- macOS: Homebrew.
+- Debian/Ubuntu: APT.
+- Windows: Chocolatey for Ngspice and KiCad only. GHDL and Verilator do not currently have verified Chocolatey package mappings.
 
-Install Homebrew using https://brew.sh/.
+## Setup
 
-## 2. Install IntelliManager
-
+macOS/Linux:
 ```bash
 git clone <private-repository-url>
 cd esim-intellimanager
@@ -19,7 +18,17 @@ python -m pip install --upgrade pip
 python -m pip install -e '.[test]'
 ```
 
-## 3. Run the CLI
+Windows PowerShell:
+```powershell
+git clone <private-repository-url>
+cd esim-intellimanager
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+py -m pip install --upgrade pip
+py -m pip install -e ".[test]"
+```
+
+## CLI
 
 ```bash
 esim-manager --version
@@ -30,70 +39,34 @@ esim-manager health
 esim-manager logs --lines 30
 ```
 
-## 4. Package installation and updates
+## Package operations
+
+The selected operating system determines the package backend:
 
 ```bash
 esim-manager install ngspice
 esim-manager check-update ngspice
 esim-manager upgrade ngspice
+esim-manager uninstall ngspice
 ```
 
-The package backend currently supports macOS/Homebrew. KiCad is a cask; Ngspice and Verilator are formulae. Package install/upgrade/uninstall commands modify the host. Review each action before executing.
+APT uses sudo and may prompt for a password. Chocolatey may require running PowerShell as Administrator. The manager refuses package operations when no verified package mapping exists for the selected platform.
 
-## 5. Optional Docker-backed GHDL configuration
+## Docker-backed GHDL on macOS
 
-The developer-tested setup used GHDL 6.0.0 in the Docker image `ghdl/ghdl:6.0.0-llvm-ubuntu-24.04`. Create a wrapper that mounts the current working directory:
+The demonstrated setup uses GHDL 6.0.0 inside Docker and a custom wrapper at `~/.local/bin/ghdl-docker`. Docker Desktop must be running. The wrapper mounts the current directory into the container and uses a Linux AMD64 image, potentially under emulation on Apple Silicon.
 
-```bash
-mkdir -p "$HOME/.local/bin"
-cat > "$HOME/.local/bin/ghdl-docker" <<'EOF'
-#!/bin/sh
-exec docker run --rm \
-  --platform linux/amd64 \
-  -v "$PWD:/work" \
-  -w /work \
-  ghdl/ghdl:6.0.0-llvm-ubuntu-24.04 \
-  ghdl "$@"
-EOF
-chmod +x "$HOME/.local/bin/ghdl-docker"
-echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
-source ~/.zshrc
-esim-manager config set custom-path ghdl "$HOME/.local/bin/ghdl-docker"
-ghdl-docker --version
-```
+GHDL's executable/version detection works, but the image is externally managed and not upgraded by IntelliManager. To change its version, edit the image tag in the wrapper, pull the exact tag using `docker pull <image:tag>`, then run `ghdl-docker --version` and rerun a VHDL compile/elaborate/simulate smoke test. Do not claim that IntelliManager manages this Docker image lifecycle.
 
-Docker Desktop must be running. On Apple Silicon, this AMD64 image may run under emulation. GHDL is externally managed: IntelliManager can discover and version-check the wrapper, but it will not install, upgrade or uninstall it via Homebrew. To upgrade GHDL, choose a trusted, explicitly versioned image tag, change the image reference in the wrapper, run `docker pull <image:tag>`, then verify `ghdl-docker --version` and rerun the VHDL smoke test. The documented wrapper is pinned to GHDL 6.0.0, so pulling the same tag does not upgrade GHDL.
-
-To smoke-test a VHDL file in the current directory:
-
-```bash
-ghdl-docker -a --std=08 hello.vhd
-ghdl-docker -e --std=08 hello
-ghdl-docker -r --std=08 hello --stop-time=1ns
-```
-
-## 6. Configuration and logs
-
-```bash
-esim-manager config show
-esim-manager config set custom-path ghdl "$HOME/.local/bin/ghdl-docker"
-esim-manager logs --lines 100
-```
-
-A custom path is treated as externally managed. The manager blocks package-manager install, upgrade and uninstall operations for that tool and reports update availability as externally managed.
-
-Configuration: `$XDG_CONFIG_HOME/esim-intellimanager/config.json`, or `~/.config/esim-intellimanager/config.json`.
-Logs: `~/.local/state/esim-intellimanager/manager.log`.
-
-## 7. Tests
+## Tests
 
 ```bash
 pytest -v
 python -m pip check
 ```
 
-Unit tests use fake package-manager runners and do not install/remove packages. Rerun these commands after pulling the latest commit and quote the actual final test count.
+GitHub Actions runs these tests on macOS, Ubuntu and Windows with Python 3.10, 3.11 and 3.12. The unit suite uses fake package-manager runners. It does not prove live package installation on every platform.
 
-## 8. Scope and limitations
+## eSim compatibility
 
-Only macOS/Homebrew package operations are implemented. Linux/APT and Windows/Chocolatey backends are future work. Tool presence/version detection does not validate all eSim code models, simulator integrations or design flows.
+The dependency health report verifies executable presence and version output only. It does not validate eSim plugins, Ngspice code models, `ivlng`, `ghdl.cm`, or a full project simulation. Use the target eSim release's own dependency/build instructions and run its integration tests before declaring compatibility.
