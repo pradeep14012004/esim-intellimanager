@@ -24,3 +24,20 @@ def test_reads_installed_and_latest_versions_from_brew_json():
 def test_invalid_brew_json_returns_none():
     backend = HomebrewBackend(runner=lambda args, timeout=60: CommandResult(0, "not json"))
     assert backend.installed_version("ngspice") is None
+
+
+def test_backend_discovers_brew_from_configured_prefix_without_path(
+    monkeypatch, tmp_path
+):
+    brew = tmp_path / "bin" / "brew"
+    brew.parent.mkdir(parents=True)
+    brew.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    brew.chmod(0o755)
+    monkeypatch.setenv("HOMEBREW_PREFIX", str(tmp_path))
+    monkeypatch.setattr(
+        "esim_intellimanager.backends.discovery.shutil.which",
+        lambda name: None,
+    )
+
+    backend = HomebrewBackend(runner=lambda args, timeout=60: CommandResult(0, ""))
+    assert backend.brew_path == str(brew.resolve())
