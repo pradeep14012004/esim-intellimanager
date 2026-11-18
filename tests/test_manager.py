@@ -215,3 +215,29 @@ def test_classifies_curl_connection_reset_as_network_failure():
     )
     assert category == "NETWORK ERROR"
     assert "network connection" in explanation.lower()
+
+
+
+def test_custom_path_update_is_reported_as_externally_managed(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    config = ConfigManager(tmp_path / "cfg.json")
+    config.data["custom_paths"] = {"ghdl": str(tmp_path / "ghdl-docker")}
+    backend = FakeBackend()
+    manager = ToolManager(backend, logging.getLogger("test"), config)
+    monkeypatch.setattr(manager, "status", lambda key: SimpleNamespace(installed=True, version="6.0.0"))
+    result = manager.check_update("ghdl")
+    assert result.installed_version == "6.0.0"
+    assert result.update_available is None
+    assert "externally managed" in result.message
+    assert backend.commands == []
+
+
+def test_custom_path_install_upgrade_uninstall_do_not_call_package_backend(tmp_path):
+    config = ConfigManager(tmp_path / "cfg.json")
+    config.data["custom_paths"] = {"ghdl": str(tmp_path / "ghdl-docker")}
+    backend = FakeBackend()
+    manager = ToolManager(backend, logging.getLogger("test"), config)
+    assert manager.install("ghdl") is False
+    assert manager.upgrade("ghdl") is False
+    assert manager.uninstall("ghdl") is False
+    assert backend.commands == []
