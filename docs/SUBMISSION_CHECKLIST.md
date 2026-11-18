@@ -50,11 +50,11 @@ Attach the final design/report PDF if the internship instructions require a sepa
 
 ## Readiness completion plan
 
-1. Install KiCad using the official Homebrew cask command: `brew install --cask kicad`.
+1. Install KiCad through IntelliManager (the current backend now supports the KiCad cask): `esim-manager install kicad`. If you prefer Homebrew directly, use `brew install --cask kicad`.
 2. Verify the CLI exists: `/opt/homebrew/bin/kicad-cli version` (or `kicad-cli version` after Homebrew shell setup).
-3. GHDL's Homebrew cask is currently disabled because it fails macOS Gatekeeper checks. Do not disable Gatekeeper or remove quarantine attributes to force it to run. Use an upstream-supported, security-verified installation route appropriate to the macOS version, or leave GHDL marked missing.
+3. GHDL's Homebrew cask is marked deprecated/disabled by Homebrew (disable date 2026-09-01) because it did not pass Gatekeeper checks. Do not disable Gatekeeper or remove quarantine attributes to force it to run. For this Apple Silicon Mac running macOS 15, the official GHDL v6.0.0 release provides a macOS 15 aarch64 LLVM build. Download it from https://github.com/ghdl/ghdl/releases/tag/v6.0.0 and verify SHA-256 `69beb5913a490b5971980bd045af6a63b6f52e861b444fa990bffac436587478` before extracting. Stop if macOS security blocks execution; do not bypass Gatekeeper.
 4. Once installed safely, verify `ghdl --version` and ensure the executable is discoverable by IntelliManager. If it is installed outside PATH, set its exact executable path:
    `esim-manager config set custom-path ghdl /absolute/path/to/ghdl`
 5. Run `esim-manager doctor` and `esim-manager health`. A genuine 100% report requires all four tools to be found and version-verified.
 
-Note: the current registry/backend models package names as Homebrew formulae. KiCad is a Homebrew cask, and GHDL's cask is disabled. Therefore, do not use `esim-manager install kicad` or `esim-manager install ghdl` as proof of successful installation until cask/archive handling is implemented and tested in the manager. Installing KiCad directly with Homebrew is a host setup step, not proof that IntelliManager's install command handles casks.
+Note: KiCad cask installation, upgrade and version metadata handling have been added to the Homebrew backend with unit tests. GHDL remains a manual upstream-release installation because Homebrew disabled its cask. The GHDL archive install is not performed by IntelliManager; after verifying it, register the exact executable with `esim-manager config set custom-path ghdl /absolute/path/to/ghdl`.
