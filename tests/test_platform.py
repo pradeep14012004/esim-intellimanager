@@ -35,6 +35,7 @@ def test_linux_is_reported_unsupported(monkeypatch):
 
 def test_linux_selects_apt_backend(monkeypatch):
     monkeypatch.setattr(factory.platform, "system", lambda: "Linux")
+    monkeypatch.setattr(factory.platform, "freedesktop_os_release", lambda: {"ID": "ubuntu", "ID_LIKE": "debian"})
     backend = factory.create_backend()
     assert backend.name == "apt"
     details = factory.detect_platform()
@@ -48,3 +49,16 @@ def test_windows_selects_chocolatey_backend(monkeypatch):
     assert backend.name == "chocolatey"
     details = factory.detect_platform()
     assert details["support"] == "partial"
+
+
+def test_non_debian_linux_does_not_select_apt(monkeypatch):
+    monkeypatch.setattr(factory.platform, "system", lambda: "Linux")
+    monkeypatch.setattr(factory.platform, "freedesktop_os_release", lambda: {"ID": "fedora", "ID_LIKE": "rhel"})
+    result = factory.detect_platform()
+    assert result["support"] == "unsupported"
+    try:
+        factory.create_backend()
+    except RuntimeError as exc:
+        assert "Debian/Ubuntu" in str(exc)
+    else:
+        raise AssertionError("APT backend must not be selected for Fedora")
