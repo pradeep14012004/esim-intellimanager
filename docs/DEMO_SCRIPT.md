@@ -12,7 +12,7 @@ python -m pip check
 pytest -v
 ```
 
-The latest previously supplied run reported **47 passed** and no broken Python requirements. Re-run after pulling the latest changes and quote the new result, including the custom-path regression tests.
+The latest user-provided run after the configuration fix reported **50 passed, 0 failed** and no broken Python requirements. Re-run after pulling any newer changes and quote the actual output.
 
 ## Demo flow
 
@@ -37,7 +37,7 @@ esim-manager doctor
 esim-manager health
 ```
 
-On the last supplied host run, all four tools were detected:
+On the latest supplied host run, all four tools were detected:
 - Ngspice 47
 - KiCad 10.0.8
 - GHDL 6.0.0 through `~/.local/bin/ghdl-docker`
