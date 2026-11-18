@@ -28,6 +28,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("health", help="Display dependency health and readiness report")
     compat = sub.add_parser("compat", help="Check tools against an EDA compatibility profile")
     compat.add_argument("--profile", help="Path to a JSON compatibility profile")
+    smoke = sub.add_parser("smoke-test", help="Run isolated execution tests for installed EDA tools")
+    smoke.add_argument("tools", nargs="*", choices=sorted(TOOLS), help="Tools to test (default: all)")
     sub.add_parser("system-info", help="Display operating system and architecture")
 
     logs = sub.add_parser("logs", help="Show recent manager log entries")
