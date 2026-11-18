@@ -36,11 +36,17 @@ def classify_package_error(output: str) -> tuple[str, str]:
 
 
 _VERSION_PATTERNS = {
-    "ngspice": re.compile(r"ngspice[- ]?([0-9]+(?:\.[0-9A-Za-z.-]+)*)", re.I),
-    "kicad": re.compile(r"([0-9]+\.[0-9]+(?:\.[0-9]+)*)", re.I),
-    "ghdl": re.compile(r"GHDL[^0-9]*([0-9]+(?:\.[0-9A-Za-z.-]+)*)", re.I),
-    "verilator": re.compile(r"Verilator[^0-9]*([0-9]+(?:\.[0-9A-Za-z.-]+)*)", re.I),
+    "ngspice": re.compile(r"ngspice[- ]?([0-9]+(?:\\.[0-9A-Za-z.-]+)*)", re.I),
+    "kicad": re.compile(
+        r"\\bKiCad(?:\\s+version)?\\s*[:=]?\\s*([0-9]+(?:\\.[0-9A-Za-z.-]+)*)",
+        re.I,
+    ),
+    "ghdl": re.compile(r"GHDL[^0-9]*([0-9]+(?:\\.[0-9A-Za-z.-]+)*)", re.I),
+    "verilator": re.compile(r"Verilator[^0-9]*([0-9]+(?:\\.[0-9A-Za-z.-]+)*)", re.I),
 }
+_KICAD_STANDALONE_VERSION = re.compile(
+    r"(?m)^\\s*([0-9]+(?:\\.[0-9A-Za-z.-]+)*)\\s*$"
+)
 
 
 class ToolManager:
@@ -83,8 +89,15 @@ class ToolManager:
 
     @staticmethod
     def _parse_version(key: str, text: str) -> str | None:
-        match = _VERSION_PATTERNS[key].search(text or "")
-        return match.group(1) if match else None
+        output = text or ""
+        match = _VERSION_PATTERNS[key].search(output)
+        if match:
+            return match.group(1)
+        if key == "kicad":
+            match = _KICAD_STANDALONE_VERSION.search(output)
+            if match:
+                return match.group(1)
+        return None
 
     def status(self, key: str) -> ToolStatus:
         spec = get_tool(key)
@@ -106,8 +119,31 @@ class ToolManager:
                 return ToolStatus(key, spec.display_name, True, executable=executable,
                                   error="Executable found, but its version could not be detected")
             return ToolStatus(key, spec.display_name, True, version, executable)
-        except (OSError, subprocess.SubprocessError) as exc:
-            return ToolStatus(key, spec.display_name, True, executable=executable, error=str(exc))
+        except subprocess.TimeoutExpired:
+            return ToolStatus(
+                key, spec.display_name, True, executable=executable,
+                error="Version command timed out after 15 seconds",
+            )
+        except FileNotFoundError:
+            return ToolStatus(
+                key, spec.display_name, True, executable=executable,
+                error="Executable disappeared or could not be found while running the version command",
+            )
+        except PermissionError:
+            return ToolStatus(
+                key, spec.display_name, True, executable=executable,
+                error="Permission denied while running the version command",
+            )
+        except OSError as exc:
+            return ToolStatus(
+                key, spec.display_name, True, executable=executable,
+                error=f"Could not execute version command: {exc}",
+            )
+        except subprocess.SubprocessError as exc:
+            return ToolStatus(
+                key, spec.display_name, True, executable=executable,
+                error=f"Version command failed: {exc}",
+            )
 
     def inventory(self) -> list[ToolStatus]:
         return [self.status(key) for key in TOOLS]
