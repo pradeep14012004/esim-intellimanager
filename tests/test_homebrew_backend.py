@@ -69,3 +69,19 @@ def test_kicad_installed_version_uses_cask_listing():
     assert backend.installed_version("kicad") == "10.0.6"
     assert backend.latest_version("kicad") == "10.0.6"
     assert calls[0] == ["/opt/homebrew/bin/brew", "list", "--cask", "--versions", "kicad"]
+
+
+def test_kicad_cask_upgrade_and_uninstall_use_cask_flags():
+    calls = []
+
+    def runner(args, timeout=60):
+        calls.append(args)
+        return CommandResult(0, "ok")
+
+    backend = HomebrewBackend(runner=runner, brew_path="/opt/homebrew/bin/brew")
+    assert backend.upgrade("kicad").returncode == 0
+    assert backend.uninstall("kicad").returncode == 0
+    assert calls == [
+        ["/opt/homebrew/bin/brew", "upgrade", "--cask", "kicad"],
+        ["/opt/homebrew/bin/brew", "uninstall", "--cask", "kicad"],
+    ]
