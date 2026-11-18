@@ -119,3 +119,21 @@ def test_unknown_takes_precedence_over_compatible_but_not_incompatible():
     assert evaluate_compatibility(FakeManager(states), DEFAULT_PROFILE).status == "UNKNOWN"
     states["ngspice"] = state("ngspice", installed=False, version=None)
     assert evaluate_compatibility(FakeManager(states), DEFAULT_PROFILE).status == "INCOMPATIBLE"
+def test_version_constraint_keys_are_normalized():
+    profile = validate_profile({
+        "required_tools": ["ngspice"],
+        "version_constraints": {"NGSPICE": {"min_version": "1.0"}},
+    })
+    assert profile["version_constraints"] == {"ngspice": {"min_version": "1.0"}}
+
+
+def test_duplicate_version_constraint_keys_after_normalization_are_rejected():
+    with pytest.raises(ValueError, match="Duplicate version constraints"):
+        validate_profile({
+            "required_tools": ["ngspice"],
+            "version_constraints": {
+                "ngspice": {"min_version": "1.0"},
+                "NGSPICE": {"max_version": "2.0"},
+            },
+        })
+

@@ -88,9 +88,15 @@ def validate_profile(profile: dict[str, Any]) -> dict[str, Any]:
     constraints = profile.get("version_constraints", {})
     if not isinstance(constraints, dict):
         raise ValueError("version_constraints must be an object")
-    for key, bounds in constraints.items():
+    normalized_constraints: dict[str, dict[str, str]] = {}
+    for raw_key, bounds in constraints.items():
+        if not isinstance(raw_key, str):
+            raise ValueError("version_constraints keys must be tool keys")
+        key = raw_key.lower()
         if key not in normalized:
-            raise ValueError(f"Version constraints refer to non-required tool: {key}")
+            raise ValueError(f"Version constraints refer to non-required tool: {raw_key}")
+        if key in normalized_constraints:
+            raise ValueError(f"Duplicate version constraints for tool: {key}")
         if not isinstance(bounds, dict) or not bounds:
             raise ValueError(f"Constraints for {key} must contain min_version and/or max_version")
         if set(bounds) - {"min_version", "max_version"}:
@@ -102,12 +108,13 @@ def validate_profile(profile: dict[str, Any]) -> dict[str, Any]:
             comparison = _compare_versions(bounds["min_version"], bounds["max_version"])
             if comparison is None or comparison > 0:
                 raise ValueError(f"Invalid version range for {key}: minimum exceeds maximum")
+        normalized_constraints[key] = dict(bounds)
 
     return {
         "profile_name": name.strip(),
         "description": str(profile.get("description", "")),
         "required_tools": normalized,
-        "version_constraints": constraints,
+        "version_constraints": normalized_constraints,
     }
 
 
