@@ -53,7 +53,7 @@ The CLI returns exit code 0 for COMPATIBLE, 1 for INCOMPATIBLE or UNKNOWN, and 2
 ## Current scope and limitations
 
 - Uses the existing local tool discovery and version probe; it does not install, update or modify tools.
-- Does not execute schematic exports, SPICE simulations, VHDL/Verilog testbenches, NGHDL co-simulation or eSim projects.
+- The separate opt-in `smoke-test` command runs small standalone Ngspice, GHDL and Verilator checks, plus a KiCad CLI capability probe. See [SMOKE_TESTS.md](SMOKE_TESTS.md). It does not validate NGHDL co-simulation or complete eSim projects.
 - Does not inspect eSim plugin/code-model locations such as `ivlng` or `ghdl.cm`.
 - Does not claim a detected tool version is supported by eSim unless the user supplies a verified profile.
 - Numeric dotted version comparison does not implement semantic-version pre-release ordering.
