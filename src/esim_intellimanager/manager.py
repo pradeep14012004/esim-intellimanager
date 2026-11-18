@@ -14,46 +14,25 @@ def classify_package_error(output: str) -> tuple[str, str]:
     """Classify common package-manager installation failures."""
     message = (output or "").lower()
     if "gatekeeper" in message and "disabled" in message:
-        return (
-            "BLOCKED BY PACKAGE SOURCE",
-            "The package was disabled because it failed macOS Gatekeeper checks.",
-        )
+        return ("BLOCKED BY PACKAGE SOURCE",
+                "The package was disabled because it failed macOS Gatekeeper checks.")
     if any(term in message for term in (
-        "no available formula",
-        "no formulae or casks found",
-        "no cask with this name",
+        "no available formula", "no formulae or casks found", "no cask with this name",
     )):
-        return (
-            "PACKAGE NOT FOUND",
-            "The configured package source does not provide this package.",
-        )
+        return ("PACKAGE NOT FOUND",
+                "The configured package source does not provide this package.")
     if any(term in message for term in (
-        "recv failure",
-        "connection reset by peer",
-        "couldn't connect",
-        "curl: (35)",
-        "ssl_connect_error",
-        "failed to connect",
-        "could not resolve",
-        "network is unreachable",
-        "connection timed out",
+        "recv failure", "connection reset by peer", "couldn't connect", "curl: (35)",
+        "ssl_connect_error", "failed to connect", "could not resolve",
+        "network is unreachable", "connection timed out",
     )):
-        return (
-            "NETWORK ERROR",
-            "Check your network connection and try again.",
-        )
+        return ("NETWORK ERROR", "Check your network connection and try again.")
     if any(term in message for term in (
-        "unsupported platform",
-        "not supported on this platform",
+        "unsupported platform", "not supported on this platform",
     )):
-        return (
-            "UNSUPPORTED PLATFORM",
-            "This package is not supported on the current platform.",
-        )
-    return (
-        "INSTALLATION FAILED",
-        "The package manager could not complete the installation.",
-    )
+        return ("UNSUPPORTED PLATFORM", "This package is not supported on the current platform.")
+    return ("INSTALLATION FAILED",
+            "The package manager could not complete the installation.")
 
 
 _VERSION_PATTERNS = {
@@ -70,6 +49,11 @@ class ToolManager:
         self.logger = logger
         self.config = config
 
+    def _custom_path_configured(self, key: str) -> bool:
+        """Whether the user explicitly selected an externally managed executable."""
+        paths = self.config.data.get("custom_paths", {}) if self.config else {}
+        return bool(paths.get(key))
+
     @staticmethod
     def _resolve_executable(key: str, custom_paths: dict | None = None) -> str | None:
         if custom_paths and custom_paths.get(key):
@@ -83,10 +67,8 @@ class ToolManager:
                 return located_custom
 
         binary_names = {
-            "ngspice": ("ngspice",),
-            "kicad": ("kicad-cli", "kicad"),
-            "ghdl": ("ghdl",),
-            "verilator": ("verilator",),
+            "ngspice": ("ngspice",), "kicad": ("kicad-cli", "kicad"),
+            "ghdl": ("ghdl",), "verilator": ("verilator",),
         }
         spec = get_tool(key)
         return find_executable(binary_names.get(key, (spec.brew_formula, key)))
@@ -137,8 +119,7 @@ class ToolManager:
                               explanation, output.strip())
             return False
         self._log_result(spec.display_name, "install", result)
-        verified = self.status(key).installed
-        if verified:
+        if self.status(key).installed:
             self.logger.info("Verified installation of %s", spec.display_name)
             return True
         self.logger.error("Installation of %s could not be verified", spec.display_name)
@@ -146,19 +127,33 @@ class ToolManager:
 
     def check_update(self, key: str) -> UpdateStatus:
         spec = get_tool(key)
+        if self._custom_path_configured(key):
+            status = self.status(key)
+            return UpdateStatus(
+                key, status.version if status.installed else None, None, None,
+                "Custom executable path is externally managed; update availability is not tracked by this package backend",
+            )
         installed = self.backend.installed_version(spec.brew_formula)
         latest = self.backend.latest_version(spec.brew_formula)
         if not installed:
-            return UpdateStatus(key, None, latest, None, "Not installed or Homebrew has no installed-version data")
+            return UpdateStatus(key, None, latest, None,
+                                "Not installed or package manager has no installed-version data")
         if not latest:
-            return UpdateStatus(key, installed, None, None, "Could not retrieve latest Homebrew version")
+            return UpdateStatus(key, installed, None, None,
+                                "Could not retrieve latest package-manager version")
         available = installed != latest
         return UpdateStatus(key, installed, latest, available,
                             "Update available" if available else "Up to date")
 
     def upgrade(self, key: str) -> bool:
-        """Upgrade a tool and verify its installation afterwards."""
+        """Upgrade package-managed tools; never run a package operation on a custom path."""
         spec = get_tool(key)
+        if self._custom_path_configured(key):
+            self.logger.error(
+                "Cannot upgrade %s: its custom executable is externally managed. "
+                "Update it using the method that provided the executable.", spec.display_name,
+            )
+            return False
         self.logger.info("Upgrading %s through %s", spec.display_name, self.backend.name)
         result = self.backend.upgrade(spec.brew_formula)
         self._log_result(spec.display_name, "upgrade", result)
@@ -173,8 +168,15 @@ class ToolManager:
         return False
 
     def uninstall(self, key: str) -> bool:
-        """Uninstall a tool and verify that it is no longer available."""
+        """Uninstall package-managed tools; never remove a custom executable implicitly."""
         spec = get_tool(key)
+        if self._custom_path_configured(key):
+            self.logger.error(
+                "Cannot uninstall %s: its custom executable is externally managed. "
+                "Remove it using the method that provided the executable, then clear the custom path.",
+                spec.display_name,
+            )
+            return False
         self.logger.info("Uninstalling %s through %s", spec.display_name, self.backend.name)
         result = self.backend.uninstall(spec.brew_formula)
         self._log_result(spec.display_name, "uninstall", result)
@@ -190,11 +192,7 @@ class ToolManager:
         return False
 
     def dependency_report(self) -> list[ToolStatus]:
-        """Check each registered dependency's executable and detectable version.
-
-        Discovery checks custom paths, PATH, and standard Homebrew bin directories
-        so shell PATH omissions do not hide installed tools.
-        """
+        """Check each registered dependency's executable and detectable version."""
         return self.inventory()
 
     def _log_result(self, label: str, action: str, result) -> None:
