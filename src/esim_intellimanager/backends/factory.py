@@ -8,6 +8,20 @@ from .chocolatey import ChocolateyBackend
 from .homebrew import HomebrewBackend
 
 
+def _linux_distribution() -> tuple[str, str]:
+    """Return Linux distro ID and ID_LIKE family from os-release metadata."""
+    try:
+        release = platform.freedesktop_os_release()
+        return release.get("ID", "").lower(), release.get("ID_LIKE", "").lower()
+    except (AttributeError, OSError):
+        return "", ""
+
+
+def _supports_apt() -> bool:
+    distro, family = _linux_distribution()
+    return distro in {"debian", "ubuntu"} or "debian" in family.split()
+
+
 def detect_platform() -> dict[str, str]:
     """Return operating system and CPU architecture information."""
     system = platform.system().lower()
@@ -24,8 +38,12 @@ def detect_platform() -> dict[str, str]:
                 "support": "supported", "package_manager": "Homebrew"}
 
     if system == "linux":
+        supported = _supports_apt()
+        distro, _family = _linux_distribution()
         return {"system": "Linux", "machine": machine, "architecture": machine,
-                "support": "supported", "package_manager": "APT (Debian/Ubuntu)"}
+                "support": "supported" if supported else "unsupported",
+                "package_manager": "APT (Debian/Ubuntu)" if supported else "none",
+                "distribution": distro or "unknown"}
 
     if system == "windows":
         return {"system": "Windows", "machine": machine, "architecture": machine,
@@ -40,8 +58,13 @@ def create_backend():
     system = platform.system().lower()
     if system == "darwin":
         return HomebrewBackend()
-    if system == "linux":
+    if system == "linux" and _supports_apt():
         return AptBackend()
+    if system == "linux":
+        raise RuntimeError(
+            "The APT backend supports Debian/Ubuntu distributions only; "
+            f"detected Linux distribution: {_linux_distribution()[0] or \"unknown\"}."
+        )
     if system == "windows":
         return ChocolateyBackend()
     raise RuntimeError(
