@@ -41,3 +41,31 @@ def test_backend_discovers_brew_from_configured_prefix_without_path(
 
     backend = HomebrewBackend(runner=lambda args, timeout=60: CommandResult(0, ""))
     assert backend.brew_path == str(brew.resolve())
+
+
+
+def test_kicad_install_uses_homebrew_cask():
+    calls = []
+
+    def runner(args, timeout=60):
+        calls.append(args)
+        return CommandResult(0, "installed")
+
+    backend = HomebrewBackend(runner=runner, brew_path="/opt/homebrew/bin/brew")
+    assert backend.install("kicad").returncode == 0
+    assert calls == [["/opt/homebrew/bin/brew", "install", "--cask", "kicad"]]
+
+
+def test_kicad_installed_version_uses_cask_listing():
+    calls = []
+
+    def runner(args, timeout=60):
+        calls.append(args)
+        if "list" in args:
+            return CommandResult(0, "kicad 10.0.6")
+        return CommandResult(0, '{"casks":[{"version":"10.0.6"}]}')
+
+    backend = HomebrewBackend(runner=runner, brew_path="/opt/homebrew/bin/brew")
+    assert backend.installed_version("kicad") == "10.0.6"
+    assert backend.latest_version("kicad") == "10.0.6"
+    assert calls[0] == ["/opt/homebrew/bin/brew", "list", "--cask", "--versions", "kicad"]
