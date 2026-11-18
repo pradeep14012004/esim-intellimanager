@@ -49,6 +49,14 @@ class ToolManager:
         self.logger = logger
         self.config = config
 
+    def _package_for(self, spec) -> str | None:
+        try:
+            resolver = getattr(self.backend, "package_for", None)
+            return resolver(spec) if resolver else spec.brew_formula
+        except ValueError as exc:
+            self.logger.error("%s", exc)
+            return None
+
     def _custom_path_configured(self, key: str) -> bool:
         """Whether the user explicitly selected an externally managed executable."""
         paths = self.config.data.get("custom_paths", {}) if self.config else {}
@@ -107,6 +115,9 @@ class ToolManager:
     def install(self, key: str) -> bool:
         """Install a tool and verify its executable."""
         spec = get_tool(key)
+        package = self._package_for(spec)
+        if package is None:
+            return False
         self.logger.info("Installing %s through %s", spec.display_name, self.backend.name)
         if self.status(key).installed:
             self.logger.info("%s is already installed; skipping install", spec.display_name)
@@ -118,7 +129,7 @@ class ToolManager:
                 "then configure the executable path.", spec.display_name,
             )
             return False
-        result = self.backend.install(spec.brew_formula)
+        result = self.backend.install(package)
         if result.returncode != 0:
             output = result.stderr or result.stdout
             category, explanation = classify_package_error(output)
@@ -134,14 +145,17 @@ class ToolManager:
 
     def check_update(self, key: str) -> UpdateStatus:
         spec = get_tool(key)
+        package = self._package_for(spec)
+        if package is None:
+            return UpdateStatus(key, None, None, None, "No package mapping is available for this platform")
         if self._custom_path_configured(key):
             status = self.status(key)
             return UpdateStatus(
                 key, status.version if status.installed else None, None, None,
                 "Custom executable path is externally managed; update availability is not tracked by this package backend",
             )
-        installed = self.backend.installed_version(spec.brew_formula)
-        latest = self.backend.latest_version(spec.brew_formula)
+        installed = self.backend.installed_version(package)
+        latest = self.backend.latest_version(package)
         if not installed:
             return UpdateStatus(key, None, latest, None,
                                 "Not installed or package manager has no installed-version data")
@@ -155,6 +169,9 @@ class ToolManager:
     def upgrade(self, key: str) -> bool:
         """Upgrade package-managed tools; never run a package operation on a custom path."""
         spec = get_tool(key)
+        package = self._package_for(spec)
+        if package is None:
+            return False
         if self._custom_path_configured(key):
             self.logger.error(
                 "Cannot upgrade %s: its custom executable is externally managed. "
@@ -162,12 +179,12 @@ class ToolManager:
             )
             return False
         self.logger.info("Upgrading %s through %s", spec.display_name, self.backend.name)
-        result = self.backend.upgrade(spec.brew_formula)
+        result = self.backend.upgrade(package)
         self._log_result(spec.display_name, "upgrade", result)
         if result.returncode != 0:
             return False
         status = self.status(key)
-        installed_version = self.backend.installed_version(spec.brew_formula)
+        installed_version = self.backend.installed_version(package)
         if status.installed and installed_version:
             self.logger.info("Verified upgrade of %s: version %s", spec.display_name, installed_version)
             return True
@@ -177,6 +194,9 @@ class ToolManager:
     def uninstall(self, key: str) -> bool:
         """Uninstall package-managed tools; never remove a custom executable implicitly."""
         spec = get_tool(key)
+        package = self._package_for(spec)
+        if package is None:
+            return False
         if self._custom_path_configured(key):
             self.logger.error(
                 "Cannot uninstall %s: its custom executable is externally managed. "
@@ -185,11 +205,11 @@ class ToolManager:
             )
             return False
         self.logger.info("Uninstalling %s through %s", spec.display_name, self.backend.name)
-        result = self.backend.uninstall(spec.brew_formula)
+        result = self.backend.uninstall(package)
         self._log_result(spec.display_name, "uninstall", result)
         if result.returncode != 0:
             return False
-        remaining_version = self.backend.installed_version(spec.brew_formula)
+        remaining_version = self.backend.installed_version(package)
         status = self.status(key)
         if remaining_version is None and not status.installed:
             self.logger.info("Verified removal of %s", spec.display_name)
