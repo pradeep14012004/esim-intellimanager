@@ -18,7 +18,7 @@ from .backends.factory import create_backend, detect_platform
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="esim-manager",
-        description="Manage external EDA tools used by eSim (macOS/Homebrew prototype).",
+        description="Manage external EDA tools used by eSim across supported package managers.",
     )
     parser.add_argument("--version", action="version", version=f"eSim IntelliManager {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
