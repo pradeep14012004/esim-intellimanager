@@ -26,25 +26,38 @@ python -m pip install -e '.[test]'
 esim-manager --version
 esim-manager list
 esim-manager doctor
+esim-manager logs --lines 30
 esim-manager install ngspice
 esim-manager check-update ngspice
 ```
 
 To install the other registered tools, replace `ngspice` with `kicad`, `ghdl`, or `verilator`. The install/upgrade/uninstall commands change the local machine and require user review and consent before execution. A Homebrew install is not proof that eSim-specific simulator plugins/code models are available.
 
+### Dependency checker
+
+`esim-manager doctor` checks every registered tool by locating its executable and running its configured version command. It reports:
+- `[OK]`: executable found and version detected.
+- `[MISSING]`: executable not found, with an install command.
+- `[WARNING]`: executable found but version could not be verified.
+
+The final summary reports how many tools are fully verified. This prototype checks registered external EDA tools; it is not a transitive dependency resolver.
+
+### Logs and configuration
+
+```bash
+esim-manager logs
+esim-manager logs --lines 100
+esim-manager config show
+esim-manager config set auto-update true
+```
+
+The log file is stored at `~/.local/state/esim-intellimanager/manager.log`. Configuration is stored at the path printed by `esim-manager config show`.
+
 ## 4. Run automated tests
 
 ```bash
 pytest -v
+python -m pip check
 ```
 
 Tests use injected fake commands and do not install or remove software.
-
-## 5. Inspect logs and configuration
-
-```bash
-esim-manager config
-cat ~/.local/state/esim-intellimanager/manager.log
-```
-
-Configuration is stored at the path printed by `esim-manager config`.
