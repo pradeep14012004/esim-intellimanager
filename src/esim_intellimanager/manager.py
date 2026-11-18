@@ -4,7 +4,6 @@ from __future__ import annotations
 import re
 import shutil
 import subprocess
-import platform
 from pathlib import Path
 
 from .models import ToolStatus, UpdateStatus
@@ -72,7 +71,6 @@ class ToolManager:
         if custom_paths and custom_paths.get(key):
             candidates.append(str(custom_paths[key]))
         spec = get_tool(key)
-        # Homebrew formula binaries do not always share the formula name.
         binary_names = {
             "ngspice": ("ngspice",),
             "kicad": ("kicad-cli", "kicad"),
@@ -81,7 +79,6 @@ class ToolManager:
         }
         candidates.extend(binary_names.get(key, (spec.brew_formula, key)))
         for candidate in candidates:
-            # A custom path may be an absolute executable path.
             candidate_path = Path(candidate).expanduser()
             if candidate_path.is_file():
                 return str(candidate_path.resolve())
@@ -111,6 +108,9 @@ class ToolManager:
             if result.returncode != 0 and not version:
                 return ToolStatus(key, spec.display_name, True, executable=executable,
                                   error=f"Version command exited with {result.returncode}")
+            if not version:
+                return ToolStatus(key, spec.display_name, True, executable=executable,
+                                  error="Executable found, but its version could not be detected")
             return ToolStatus(key, spec.display_name, True, version, executable)
         except (OSError, subprocess.SubprocessError) as exc:
             return ToolStatus(key, spec.display_name, True, executable=executable, error=str(exc))
@@ -121,28 +121,16 @@ class ToolManager:
     def install(self, key: str) -> bool:
         """Install a tool and verify its executable."""
         spec = get_tool(key)
-        self.logger.info(
-            "Installing %s through %s",
-            spec.display_name,
-            self.backend.name,
-        )
+        self.logger.info("Installing %s through %s", spec.display_name, self.backend.name)
         if self.status(key).installed:
-            self.logger.info(
-                "%s is already installed; skipping install",
-                spec.display_name,
-            )
+            self.logger.info("%s is already installed; skipping install", spec.display_name)
             return True
         result = self.backend.install(spec.brew_formula)
         if result.returncode != 0:
             output = result.stderr or result.stdout
             category, explanation = classify_package_error(output)
-            self.logger.error(
-                "[%s] %s: %s Details: %s",
-                category,
-                spec.display_name,
-                explanation,
-                output.strip(),
-            )
+            self.logger.error("[%s] %s: %s Details: %s", category, spec.display_name,
+                              explanation, output.strip())
             return False
         self._log_result(spec.display_name, "install", result)
         verified = self.status(key).installed
@@ -167,60 +155,42 @@ class ToolManager:
     def upgrade(self, key: str) -> bool:
         """Upgrade a tool and verify its installation afterwards."""
         spec = get_tool(key)
-
         self.logger.info("Upgrading %s through %s", spec.display_name, self.backend.name)
-
         result = self.backend.upgrade(spec.brew_formula)
         self._log_result(spec.display_name, "upgrade", result)
-
         if result.returncode != 0:
             return False
-
         status = self.status(key)
         installed_version = self.backend.installed_version(spec.brew_formula)
-
         if status.installed and installed_version:
-            self.logger.info(
-                "Verified upgrade of %s: version %s",
-                spec.display_name,
-                installed_version,
-            )
+            self.logger.info("Verified upgrade of %s: version %s", spec.display_name, installed_version)
             return True
-
-        self.logger.error(
-            "Upgrade command completed but verification failed for %s",
-            spec.display_name,
-        )
+        self.logger.error("Upgrade command completed but verification failed for %s", spec.display_name)
         return False
 
     def uninstall(self, key: str) -> bool:
         """Uninstall a tool and verify that it is no longer available."""
         spec = get_tool(key)
-
         self.logger.info("Uninstalling %s through %s", spec.display_name, self.backend.name)
-
         result = self.backend.uninstall(spec.brew_formula)
         self._log_result(spec.display_name, "uninstall", result)
-
         if result.returncode != 0:
             return False
-
         remaining_version = self.backend.installed_version(spec.brew_formula)
         status = self.status(key)
-
         if remaining_version is None and not status.installed:
             self.logger.info("Verified removal of %s", spec.display_name)
             return True
-
-        self.logger.error(
-            "Uninstall could not be verified for %s. Remaining version: %s",
-            spec.display_name,
-            remaining_version or "unknown",
-        )
+        self.logger.error("Uninstall could not be verified for %s. Remaining version: %s",
+                          spec.display_name, remaining_version or "unknown")
         return False
 
     def dependency_report(self) -> list[ToolStatus]:
-        """Return tool availability for all tools required by this prototype."""
+        """Check each registered dependency's executable and detectable version.
+
+        A tool is fully verified only when its executable is present and its
+        version command succeeds with a recognizable version string.
+        """
         return self.inventory()
 
     def _log_result(self, label: str, action: str, result) -> None:
