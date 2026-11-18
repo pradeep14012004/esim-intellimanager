@@ -36,7 +36,7 @@ For complete Windows package management, run IntelliManager from the MSYS2 UCRT6
 - Discovery: configured paths, PATH and standard Homebrew locations; UCRT64 tools are found through the UCRT64 PATH.
 - ToolManager: dispatches using the selected backend's package mapping; refuses unmapped packages and custom-path package operations.
 - ConfigManager: user settings and custom paths.
-- CLI: system information, list, doctor, health, package actions, config and logs.
+- CLI: system information, list, doctor, health, compatibility preflight, package actions, config and logs.\n- Compatibility preflight: validates a JSON profile, reuses executable/version probes, applies optional numeric dotted-version bounds and reports COMPATIBLE/INCOMPATIBLE/UNKNOWN without mutating the host.
 
 ## 5. Windows backend selection
 
@@ -56,7 +56,7 @@ The demonstrated Mac uses an external Docker wrapper. It is discovered and versi
 
 The current dependency checker probes executable presence and version output. It does not inspect the eSim installation, load simulator plugins, validate Ngspice code models, verify `ghdl.cm`, or test an eSim project. Release-specific compatibility rules cannot safely be inferred from package names or version banners. They must be sourced from the chosen eSim release's build/dependency manifest and validated by integration tests.
 
-## 8. Safety
+## 8. Compatibility preflight prototype\n\nThe `compat` command reads the built-in baseline profile or a user-supplied JSON profile. Required tools must be registered. Optional `min_version` and `max_version` constraints are numeric dotted versions. The built-in profile asserts tool presence and version readability only; it does not invent eSim release-specific version bounds. The result explicitly excludes plugin, code-model and project-level integration certification. See `docs/COMPATIBILITY.md`.\n\n## 9. Safety
 
 - Subprocesses use argument arrays and bounded timeouts.
 - APT uses sudo for system package changes.
@@ -65,10 +65,10 @@ The current dependency checker probes executable presence and version output. It
 - Unmapped platform packages and custom executable paths are not passed to package managers.
 - Unit tests use fake runners; they do not modify the host.
 
-## 9. Validation and future work
+## 10. Validation and future work
 
 - Unit tests and CI cover backend command construction and platform selection.
 - Run live install/upgrade/uninstall integration tests on disposable VMs for each platform.
 - Validate the Windows MSYS2 UCRT64 package operations on a real Windows host.
 - Add a first-class Docker image backend for GHDL on systems where container lifecycle automation is desired.
-- Build eSim release compatibility profiles from official release dependency manifests and test actual sample designs.
+- Build eSim release compatibility profiles from official release dependency manifests and test actual sample designs.\n- Add isolated smoke-test adapters for schematic export, SPICE, VHDL, Verilog and mixed-signal integration; report these separately from version preflight.
