@@ -4,7 +4,7 @@
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![PyPI](https://img.shields.io/pypi/v/esim-intellimanager)](https://pypi.org/project/esim-intellimanager/)
-[![TestPyPI](https://img.shields.io/badge/TestPyPI-0.1.0-blue)](https://test.pypi.org/project/esim-intellimanager/0.1.0/)
+[![TestPyPI](https://img.shields.io/badge/TestPyPI-0.1.1-blue)](https://test.pypi.org/project/esim-intellimanager/0.1.1/)
 
 **eSim IntelliManager** is a modular Python command-line application for discovering, installing, updating, upgrading, and removing the external Electronic Design Automation (EDA) tools commonly used alongside eSim. It provides platform-specific package-manager backends, executable/version diagnostics, persistent configuration and logs, and profile-based compatibility preflight checks.
 
@@ -111,7 +111,7 @@ esim-manager profiles
 
 For reproducible environments, pin an exact version listed on the [production PyPI release history](https://pypi.org/project/esim-intellimanager/#history).
 
-### Install the TestPyPI build (version 0.1.0)
+### Install the TestPyPI build (version 0.1.1)
 
 TestPyPI is a separate package index for testing distribution workflows. Use a clean virtual environment and the TestPyPI index explicitly:
 
@@ -124,7 +124,7 @@ python -m pip install --upgrade pip
 python -m pip install \
   --index-url https://test.pypi.org/simple/ \
   --no-deps --only-binary=:all: \
-  esim-intellimanager==0.1.0
+  esim-intellimanager==0.1.1
 ```
 
 **Windows PowerShell**
@@ -133,12 +133,12 @@ python -m pip install \
 py -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-python -m pip install --index-url https://test.pypi.org/simple/ --no-deps --only-binary=:all: esim-intellimanager==0.1.0
+python -m pip install --index-url https://test.pypi.org/simple/ --no-deps --only-binary=:all: esim-intellimanager==0.1.1
 ```
 
 The `--no-deps` option is appropriate because the package currently has no runtime dependencies. Do not combine TestPyPI and production PyPI using `--extra-index-url`. TestPyPI has a separate account and token system; publishing credentials must be kept private.
 
-- [View eSim IntelliManager 0.1.0 on TestPyPI](https://test.pypi.org/project/esim-intellimanager/0.1.0/)
+- [View eSim IntelliManager 0.1.1 on TestPyPI](https://test.pypi.org/project/esim-intellimanager/0.1.1/)
 - [TestPyPI account registration](https://test.pypi.org/account/register/)
 - [TestPyPI API token management](https://test.pypi.org/manage/account/#api-tokens)
 
