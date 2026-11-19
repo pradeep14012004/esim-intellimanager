@@ -35,7 +35,7 @@
 
 - **Tool inventory:** discovers registered executables and reports detected versions and executable paths.
 - **Package lifecycle:** install, check for updates, upgrade, and uninstall supported packages through the selected package manager.
-- **Version-pinned installation:** install an exact package version through APT or Chocolatey; install an exact MSYS2 version from a matching local package archive. Homebrew explicitly refuses generic exact pins instead of silently installing latest.
+- **Version-pinned installation:** install an exact package version through APT or Chocolatey; install an exact MSYS2 version from a matching local package archive; install Homebrew formulae from a reviewed versioned `.rb` Formula file. Homebrew casks (including KiCad) explicitly refuse arbitrary exact pins.
 - **Post-operation verification:** checks whether an executable can be discovered after installation, upgrade, or removal.
 - **Dependency diagnostics:** `doctor` identifies missing tools and version-probe failures; `health` reports a detection/readiness summary.
 - **Compatibility preflight:** evaluates required tools, numeric version bounds, and declared integration dependencies (files, directories, commands, environment variables, Python modules, and shared libraries) from JSON profiles.
@@ -273,7 +273,7 @@ esim-manager compat --profile bundled:esim-prototype
 esim-manager compat --profile bundled:esim-2.6-ubuntu-24.04
 ```
 
-Package operations can change system software. Review package-manager prompts and package names before confirming an operation. Exact-version installation is intentionally not emulated when a package source cannot provide it: Homebrew returns an explicit unsupported result; MSYS2 requires a local archive whose filename matches the requested package and version.
+Package operations can change system software. Review package-manager prompts and package names before confirming an operation. Exact-version installation is intentionally not emulated when a package source cannot provide it: Homebrew formulae require a reviewed local `.rb` Formula file and casks return an explicit unsupported result; MSYS2 requires a local archive whose filename matches the requested package and version.
 
 ## Configuration and custom executable paths
 
