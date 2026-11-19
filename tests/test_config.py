@@ -139,3 +139,36 @@ def test_nested_default_values_are_not_shared_between_instances(tmp_path):
     assert "custom-tool" not in second.data["preferred_tools"]
     assert DEFAULT_CONFIG["custom_paths"] == {}
     assert "custom-tool" not in DEFAULT_CONFIG["preferred_tools"]
+
+
+
+
+def test_config_set_eSim_root_and_environment_variable(tmp_path, capsys):
+    config = ConfigManager(tmp_path / "config.json")
+    root = tmp_path / "eSim"
+    root.mkdir()
+    assert handle_config(argparse.Namespace(
+        config_action="set", key="esim-root", values=[str(root)]
+    ), config) == 0
+    assert handle_config(argparse.Namespace(
+        config_action="set", key="env", values=["NGHDL_MODE", "enabled"]
+    ), config) == 0
+    reloaded = ConfigManager(config.path)
+    assert reloaded.data["esim_root"] == str(root.resolve())
+    assert reloaded.data["environment"]["NGHDL_MODE"] == "enabled"
+
+
+def test_config_rejects_invalid_environment_names(tmp_path):
+    config = ConfigManager(tmp_path / "config.json")
+    assert handle_config(argparse.Namespace(
+        config_action="set", key="env", values=["PATH", "/tmp/override"]
+    ), config) == 2
+    assert "PATH" not in config.data["environment"]
+
+
+def test_config_rejects_nonexistent_esim_root(tmp_path):
+    config = ConfigManager(tmp_path / "config.json")
+    assert handle_config(argparse.Namespace(
+        config_action="set", key="esim-root", values=[str(tmp_path / "missing")]
+    ), config) == 2
+    assert config.data["esim_root"] is None
