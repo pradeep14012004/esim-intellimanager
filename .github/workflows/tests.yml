@@ -61,3 +61,48 @@ jobs:
           name: python-distributions
           path: dist/*
           if-no-files-found: error
+
+  msys2-ucrt64-live:
+    name: Live Windows MSYS2 UCRT64 integration
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up MSYS2 UCRT64 and install real EDA packages
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-python-pip
+            mingw-w64-ucrt-x86_64-ngspice
+            mingw-w64-ucrt-x86_64-kicad
+            mingw-w64-ucrt-x86_64-ghdl-mcode
+            mingw-w64-ucrt-x86_64-verilator
+      - name: Confirm the manager selects the UCRT64 backend
+        run: |
+          test "$MSYSTEM" = "UCRT64"
+          python --version
+          python -m pip install -e ".[test]"
+          esim-manager system-info
+          esim-manager doctor
+          python -m pip check
+      - name: Exercise a real manager-driven install
+        run: |
+          pacman -Rns --noconfirm mingw-w64-ucrt-x86_64-verilator
+          esim-manager install verilator
+          pacman -Q mingw-w64-ucrt-x86_64-verilator
+          esim-manager list
+          esim-manager check-update ngspice
+      - name: Run EDA executable smoke checks
+        run: |
+          ngspice --version
+          kicad-cli version
+          ghdl --version
+          verilator --version
+      - name: Run project unit tests in the UCRT64 Python environment
+        run: pytest -v
