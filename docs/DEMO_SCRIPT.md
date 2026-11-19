@@ -78,7 +78,18 @@ Optional, non-destructive inspection:
 cat ~/.config/esim-intellimanager/config.json
 ```
 
-## 4:05–4:50 — Compatibility preflight,,Run:,,```bash,esim-manager profiles,esim-manager compat --profile bundled:esim-prototype,```,,**Say:** “The compatibility preflight checks the required tool inventory and optional version or dependency conditions declared in a JSON profile. The bundled prototype profile checks tool presence and version readability only; it does not certify eSim plugins, code models or full simulation workflows.”,## 4:50–5:25 — Action and error logs
+## 4:05–4:50 — Compatibility preflight
+
+Run:
+
+```bash
+esim-manager profiles
+esim-manager compat --profile bundled:esim-prototype
+```
+
+**Say:** “The compatibility preflight checks the required tool inventory and optional version or dependency conditions declared in a JSON profile. The bundled prototype profile checks tool presence and version readability only; it does not certify eSim plugins, code models or full simulation workflows.”
+
+## 4:50–5:25 — Action and error logs
 
 Run:
 
