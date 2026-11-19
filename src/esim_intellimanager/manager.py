@@ -155,13 +155,6 @@ class ToolManager:
     def install(self, key: str) -> bool:
         """Install a tool and verify its executable."""
         spec = get_tool(key)
-        package = self._package_for(spec)
-        if package is None:
-            return False
-        self.logger.info("Installing %s through %s", spec.display_name, self.backend.name)
-        if self.status(key).installed:
-            self.logger.info("%s is already installed; skipping install", spec.display_name)
-            return True
         if self._custom_path_configured(key):
             self.logger.error(
                 "Cannot install %s through the package backend while a custom executable "
@@ -169,6 +162,13 @@ class ToolManager:
                 "then configure the executable path.", spec.display_name,
             )
             return False
+        package = self._package_for(spec)
+        if package is None:
+            return False
+        self.logger.info("Installing %s through %s", spec.display_name, self.backend.name)
+        if self.status(key).installed:
+            self.logger.info("%s is already installed; skipping install", spec.display_name)
+            return True
         result = self.backend.install(package)
         if result.returncode != 0:
             output = result.stderr or result.stdout
