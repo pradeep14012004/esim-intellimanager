@@ -37,7 +37,7 @@
 ## eSim-specific compatibility
 
 - Readiness means executable found and version parsed; it is not an eSim compatibility score.
-- The project can inspect user-declared eSim plugin/code-model paths and related dependencies when a custom profile is provided; it does not infer every plugin requirement automatically.
+- The project can inspect user-declared eSim plugin/code-model paths and related dependencies when a custom profile is provided; `binary_dependencies` can parse linked-library tables for selected binaries with `otool`, `readelf` or `objdump`. It does not infer every plugin requirement automatically.
 - Ngspice code models such as `d_cosim` and `ivlng`, GHDL integration such as `ghdl.cm`, and other simulator bridges need release-specific validation.
 - A compatibility matrix must be based on the exact eSim release's official dependency manifest/build documentation and successful project-level integration tests. Do not invent minimum versions.
 
