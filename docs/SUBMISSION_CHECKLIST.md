@@ -14,9 +14,9 @@
 - [x] Profile-driven file/directory, command, environment-variable, Python-module, shared-library, and linked-binary dependency checks.
 - [x] Dependency doctor and health report.
 - [x] CI matrix configured for macOS, Ubuntu and Windows, Python 3.10–3.12.
-- [ ] Confirm the new Windows MSYS2 UCRT64 live integration workflow passes (real package setup plus manager-driven reinstall).
+- [x] Confirmed the Windows MSYS2 UCRT64 live integration workflow passes (real package setup plus manager-driven reinstall; 130/130 integration tests passed).
 - [ ] Validate live package operations on a developer-owned Windows/MSYS2 UCRT64 host.
-- [ ] Run final local regression tests and dependency check after pulling latest main.
+- [ ] Run final local regression tests and dependency check after pulling latest main (clean PyPI installation smoke test is complete; full local regression remains pending).
 - [ ] Record demo and capture terminal evidence.
 
 ## Implemented additions
@@ -25,16 +25,22 @@
 - `esim-manager config set esim-root DIRECTORY` and `config set env NAME VALUE` store the eSim root and explicit integration variables.
 - `esim-manager env shell --shell bash|zsh|powershell` prints shell-safe exports for the parent shell to evaluate.
 - Compatibility JSON profiles may declare file, directory, command, environment, Python module, shared-library and linked-binary dependency checks.
-- CI now includes a live MSYS2 UCRT64 integration job on a disposable Windows runner; mark it complete only after the workflow is green.
+- CI includes a live MSYS2 UCRT64 integration job on a disposable Windows runner; the successful run verified package setup and manager-driven reinstall.
 
 ## Accurate scope statements
 
 - macOS/Homebrew: implemented.
 - Debian/Ubuntu APT: implemented; live package actions still need VM validation.
-- Windows/MSYS2 UCRT64: package backend and mappings implemented for all four registered tools; live Windows package operations still need validation.
+- Windows/MSYS2 UCRT64: package backend and mappings implemented for all four registered tools; live package setup and manager-driven reinstall are verified on a disposable Windows CI runner. Validation on a developer-owned Windows/MSYS2 host remains pending.
 - Windows/Chocolatey: limited fallback; only Ngspice and KiCad have package mappings.
 - GHDL on the developer Mac is a custom Docker wrapper; image install/update lifecycle is external.
 - Dependency readiness is executable/version detection, not full eSim compatibility.
+
+## Release status
+
+- [x] Published `esim-intellimanager==0.1.1` on production PyPI and verified a clean Python 3.11.9 installation.
+- [x] Created GitHub Release `v0.1.1` against `main`.
+- [ ] Change the GitHub Release from pre-release to a stable release before final handoff.
 
 ## Repository access and submission
 
@@ -42,11 +48,11 @@ Repository: https://github.com/pradeep14012004/esim-intellimanager
 
 - [x] Repository visibility is Private.
 - [ ] Invite `Eyantra698Sumanto` as a collaborator with at least Read access (current permission check previously returned none).
-- [ ] Verify latest main branch and successful cross-platform CI.
+- [x] Verified latest main branch and successful post-merge cross-platform CI (macOS, Ubuntu, Windows; Python 3.10–3.12; Windows UCRT64 live integration).
 - [ ] Record the 5–10 minute demo.
 - [ ] Email repository URL and report to contact-esim@fossee.in.
 
 Subject:
 `eSim Semester Long Internship - Autumn 2026 Submission Task 5`
 
-Do not claim live Windows package installation or eSim project compatibility until those have been tested.
+The live MSYS2 package setup/reinstall test is verified on the disposable CI runner; do not claim developer-owned host validation or complete eSim project compatibility until those have been tested.
