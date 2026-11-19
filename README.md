@@ -146,7 +146,7 @@ The `--no-deps` option is appropriate because the package currently has no runti
 
 ### Install from the GitHub source repository
 
-Clone the public repository:
+Clone the private repository (make sure your GitHub account has collaborator access):
 
 ```bash
 git clone https://github.com/pradeep14012004/esim-intellimanager.git
