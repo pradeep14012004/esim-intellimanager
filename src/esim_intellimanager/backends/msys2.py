@@ -31,6 +31,17 @@ class Msys2Backend(PackageManagerBackend):
             [self.pacman_path, "-Syu", "--noconfirm", package], timeout=3600
         )
 
+    def install_version(self, package: str, version: str, archive: str | None = None) -> CommandResult:
+        """Install an exact MSYS2 package from a user-provided local package archive."""
+        from pathlib import Path
+        if not archive:
+            return CommandResult(2, "", "MSYS2 exact-version install requires --archive pointing to a matching .pkg.tar.zst archive")
+        archive_path = Path(archive).expanduser()
+        if not archive_path.is_file():
+            return CommandResult(2, "", f"MSYS2 package archive does not exist: {archive_path}")
+        return self.runner([self.pacman_path, "-U", "--noconfirm", str(archive_path)], timeout=1800)
+
+
     def upgrade(self, package: str) -> CommandResult:
         return self.runner(
             [self.pacman_path, "-Syu", "--noconfirm", package], timeout=3600
