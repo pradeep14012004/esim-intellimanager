@@ -35,12 +35,13 @@
 
 - **Tool inventory:** discovers registered executables and reports detected versions and executable paths.
 - **Package lifecycle:** install, check for updates, upgrade, and uninstall supported packages through the selected package manager.
+- **Version-pinned installation:** install an exact package version through APT or Chocolatey; install an exact MSYS2 version from a matching local package archive. Homebrew explicitly refuses generic exact pins instead of silently installing latest.
 - **Post-operation verification:** checks whether an executable can be discovered after installation, upgrade, or removal.
 - **Dependency diagnostics:** `doctor` identifies missing tools and version-probe failures; `health` reports a detection/readiness summary.
-- **Compatibility preflight:** evaluates required tools and optional numeric minimum/maximum version bounds from JSON profiles.
+- **Compatibility preflight:** evaluates required tools, numeric version bounds, and declared integration dependencies (files, directories, commands, environment variables, Python modules, and shared libraries) from JSON profiles.
 - **Bundled profiles:** ships with a conservative prototype profile and an evidence-based eSim 2.6 / Ubuntu 24.04 profile.
 - **Custom executable paths:** supports externally managed executables, including wrappers such as a Docker-backed GHDL command.
-- **Configuration:** stores package-manager preferences and custom executable paths in a per-user JSON file.
+- **Configuration and environment setup:** stores package-manager preferences, custom executable paths, eSim root, and user-defined environment variables; generates shell exports for Bash/zsh and PowerShell.
 - **Logging:** emits console messages and writes persistent logs that can be viewed through the CLI.
 - **Cross-platform package backends:** Homebrew on macOS, APT on Debian/Ubuntu, MSYS2 UCRT64 on Windows, and a limited Chocolatey fallback.
 - **Python distributions:** builds a wheel and source distribution; package data includes the bundled JSON profiles.
@@ -51,11 +52,11 @@ The implementation addresses the eSim Automated Tool Manager requirements as fol
 
 | Requirement | Implementation and scope |
 |---|---|
-| External tool installation management | Installs registered tools through Homebrew, APT, MSYS2 UCRT64, or the limited Chocolatey fallback; verifies executable discovery after installation. |
+| External tool installation management | Installs registered tools through Homebrew, APT, MSYS2 UCRT64, or the limited Chocolatey fallback; verifies executable discovery after installation. Exact pins are supported by APT/Chocolatey and MSYS2 local archives; Homebrew refuses unsupported exact pins. |
 | Update and upgrade management | Checks installed/latest package-manager version metadata where available and runs the selected backend's upgrade operation. |
 | Compatibility checks | Runs profile-based required-tool and optional numeric version-bound preflight checks. This is not full eSim workflow certification. |
 | Configuration management | Maintains per-user JSON settings, package-manager preference values, and custom executable paths; supports show, set, and reset commands. |
-| Dependency checker / diagnostics | Discovers registered tools, probes versions, and reports missing tools, probe warnings, executable paths, and health/readiness counts. |
+| Dependency checker / diagnostics | Discovers registered tools and probes versions; compatibility profiles can additionally check plugin files/directories, commands, environment variables, Python modules, and shared libraries. |
 | CLI and logging interface | Provides command-line operations for inventory, diagnostics, package lifecycle, compatibility profiles, configuration, system details, and recent logs; writes console and persistent file logs. |
 | Cross-platform operation | Provides macOS/Homebrew, Debian/Ubuntu APT, Windows/MSYS2 UCRT64, and limited Windows/Chocolatey backends with the platform coverage described below. |
 
@@ -146,7 +147,7 @@ The `--no-deps` option is appropriate because the package currently has no runti
 
 ### Install from the GitHub source repository
 
-Clone the public repository:
+Clone the private repository (your GitHub account must have collaborator access):
 
 ```bash
 git clone https://github.com/pradeep14012004/esim-intellimanager.git
@@ -225,6 +226,9 @@ Run `esim-manager --help` for the command summary and `esim-manager COMMAND --he
 | `esim-manager doctor` | Check all registered tools and report missing executables or version-probe warnings. Returns a non-zero status when checks need attention. |
 | `esim-manager health` | Display the dependency health/readiness report. |
 | `esim-manager install TOOL` | Install one registered tool using the selected backend. |
+| `esim-manager install TOOL --version VERSION` | Install a package-manager version pin where supported. |
+| `esim-manager install ghdl --version 6.0.0-3 --archive ./mingw-w64-ucrt-x86_64-ghdl-mcode-6.0.0-3-any.pkg.tar.zst` | Install a matching local MSYS2 package archive and verify the installed package version. |
+| `esim-manager env shell --shell bash` | Print environment exports to evaluate in Bash/zsh. PowerShell is also supported. |
 | `esim-manager check-update TOOL` | Compare installed/latest package-manager version metadata when available. |
 | `esim-manager upgrade TOOL` | Upgrade one package-managed tool. |
 | `esim-manager uninstall TOOL` | Remove one package-managed tool. |
@@ -235,6 +239,8 @@ Run `esim-manager --help` for the command summary and `esim-manager COMMAND --he
 | `esim-manager config set auto-update true` | Set the stored auto-update preference to true or false. |
 | `esim-manager config set package-manager auto` | Set the accepted package-manager preference (`auto` or `homebrew`). |
 | `esim-manager config set custom-path TOOL PATH` | Register an externally managed executable path for one tool. |
+| `esim-manager config set esim-root DIRECTORY` | Set the actual eSim installation/source root. |
+| `esim-manager config set env NAME VALUE` | Add a user-defined eSim integration environment variable. |
 | `esim-manager config reset` | Restore default configuration values. |
 
 The registered tool keys are `ngspice`, `kicad`, `ghdl`, and `verilator`.
@@ -267,7 +273,7 @@ esim-manager compat --profile bundled:esim-prototype
 esim-manager compat --profile bundled:esim-2.6-ubuntu-24.04
 ```
 
-Package operations can change system software. Review package-manager prompts and package names before confirming an operation.
+Package operations can change system software. Review package-manager prompts and package names before confirming an operation. Exact-version installation is intentionally not emulated when a package source cannot provide it: Homebrew returns an explicit unsupported result; MSYS2 requires a local archive whose filename matches the requested package and version.
 
 ## Configuration and custom executable paths
 
