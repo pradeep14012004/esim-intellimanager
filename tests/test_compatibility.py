@@ -270,3 +270,24 @@ def test_invalid_dependency_check_schema_is_rejected():
             "required_tools": ["ngspice"],
             "dependency_checks": [{"kind": "unknown", "name": "bad"}],
         })
+
+
+
+def test_shared_library_dependency_uses_platform_lookup(monkeypatch):
+    from types import SimpleNamespace
+    monkeypatch.setattr(
+        "esim_intellimanager.compatibility.ctypes.util.find_library",
+        lambda name: "libngspice.so.0" if name == "ngspice" else None,
+    )
+    profile = {
+        "profile_name": "library check",
+        "required_tools": ["ngspice"],
+        "dependency_checks": [
+            {"kind": "shared_library", "name": "Ngspice shared library", "library": "ngspice"}
+        ],
+    }
+    manager = FakeManager({"ngspice": state("ngspice", version="47")})
+    manager.config = SimpleNamespace(data={})
+    report = evaluate_compatibility(manager, profile)
+    assert report.status == "COMPATIBLE"
+    assert report.dependency_items[0].installed_version == "libngspice.so.0"
