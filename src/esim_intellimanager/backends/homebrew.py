@@ -33,9 +33,32 @@ class HomebrewBackend(PackageManagerBackend):
         return self.runner([self.brew_path, "install", formula], timeout=1800)
 
     def install_version(self, package: str, version: str, archive: str | None = None) -> CommandResult:
-        # Homebrew does not provide a general exact-version install interface for
-        # arbitrary formulae/casks. Refuse rather than silently installing latest.
-        return CommandResult(2, "", f"Homebrew cannot guarantee an exact version pin for {package}; use a verified custom build or another package source")
+        """Install a formula from a user-supplied versioned Homebrew Formula file.
+
+        Homebrew has no generic exact-version cask mechanism. For formulae, a
+        reviewed local .rb Formula is the reproducible version pin: the caller
+        must supply a Formula whose name matches the registered package and
+        whose version is the requested version.
+        """
+        from pathlib import Path
+
+        if self._is_cask(package):
+            return CommandResult(
+                2, "",
+                f"Homebrew cask {package!r} does not support a guaranteed generic exact-version install",
+            )
+        if not archive:
+            return CommandResult(
+                2, "",
+                "Homebrew formula version pin requires --archive pointing to a reviewed local .rb Formula file",
+            )
+        formula_file = Path(archive).expanduser()
+        if not formula_file.is_file() or formula_file.suffix != ".rb":
+            return CommandResult(2, "", "Homebrew --archive must be an existing .rb Formula file")
+        return self.runner(
+            [self.brew_path, "install", str(formula_file.resolve())],
+            timeout=1800,
+        )
 
 
     def upgrade(self, formula: str) -> CommandResult:
