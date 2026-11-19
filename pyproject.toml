@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -10,8 +10,30 @@ readme = "README.md"
 requires-python = ">=3.10"
 authors = [{name = "eSim IntelliManager contributors"}]
 license = "MIT"
-classifiers = ["Programming Language :: Python :: 3", "Operating System :: MacOS"]
+license-files = ["LICENSE"]
+keywords = ["esim", "eda", "ngspice", "kicad", "ghdl", "verilator", "tool-manager"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Scientific/Engineering :: Electronic Design Automation (EDA)",
+]
 dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/pradeep14012004/esim-intellimanager"
+Repository = "https://github.com/pradeep14012004/esim-intellimanager"
+Documentation = "https://github.com/pradeep14012004/esim-intellimanager#readme"
+Issues = "https://github.com/pradeep14012004/esim-intellimanager/issues"
 
 [project.optional-dependencies]
 test = ["pytest>=8.0"]
@@ -21,6 +43,9 @@ esim-manager = "esim_intellimanager.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+esim_intellimanager = ["profiles/*.json"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
