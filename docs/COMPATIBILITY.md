@@ -115,3 +115,49 @@ These commands inspect the environment; they do not install, upgrade, or remove 
 ## Next research/engineering step
 
 Create a profile for one pinned eSim release using its official dependency manifest and then add isolated smoke tests for each integration boundary. Keep tool-presence/version preflight results separate from workflow smoke-test results so the report cannot overstate compatibility.
+
+## Integration dependency checks
+
+Profiles may include an optional dependency_checks array in addition to required_tools and version_constraints. The checker evaluates only the checks declared by the selected profile:
+
+| kind | Required field | What is checked |
+|---|---|---|
+| file | path | A regular file exists. |
+| directory | path | A directory exists. |
+| command | command | The executable is discoverable on PATH. |
+| environment | variable | The variable is set; optional expected checks exact value and path=true checks that its value names an existing path. |
+| python_module | module | Python can resolve the dotted module with importlib. |
+| shared_library | library | The platform loader can locate a library name via ctypes.util.find_library. |
+
+For file/directory checks, relative paths default to the configured eSim root. Set base to cwd to resolve relative to the current working directory. Absolute paths are also accepted. If a root-relative check is configured but no eSim root is set, the result is UNKNOWN until the root is configured.
+
+Example profile (change file names to match the exact installed eSim release and NGHDL build):
+
+```json
+{
+  "profile_name": "Local eSim integration",
+  "required_tools": ["ngspice", "kicad", "ghdl", "verilator"],
+  "version_constraints": {},
+  "dependency_checks": [
+    {"kind": "directory", "name": "NGHDL source", "path": "nghdl"},
+    {"kind": "file", "name": "NGHDL Python entry point", "path": "nghdl/src/ngspice_ghdl.py"},
+    {"kind": "command", "name": "Ngspice command", "command": "ngspice"},
+    {"kind": "environment", "name": "eSim root", "variable": "ESIM_HOME", "path": true},
+    {"kind": "python_module", "name": "NumPy", "module": "numpy"},
+    {"kind": "shared_library", "name": "Ngspice shared library", "library": "ngspice"}
+  ]
+}
+```
+
+Configure the root and any environment variables required by your installation, then export them into the current shell:
+
+```bash
+esim-manager config set esim-root "$HOME/eSim"
+esim-manager config set env NGHDL_HOME "$HOME/eSim/nghdl"
+eval "$(esim-manager env shell --shell bash)"
+esim-manager compat --profile ./local-esim-integration.json
+```
+
+PowerShell users can use Invoke-Expression (esim-manager env shell --shell powershell). The exporter prints safe commands; it cannot directly mutate its parent shell. IntelliManager does not presume undocumented environment variable names—configure the ones documented by the target eSim release or local integration.
+
+A successful profile means only that its listed checks passed. It does not execute a project, verify ABI compatibility, or certify an NGHDL co-simulation. Add explicit file checks for required plugin/code-model artifacts and run actual sample designs for end-to-end evidence.
