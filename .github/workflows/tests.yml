@@ -83,6 +83,7 @@ jobs:
             mingw-w64-ucrt-x86_64-kicad
             mingw-w64-ucrt-x86_64-ghdl-mcode
             mingw-w64-ucrt-x86_64-verilator
+            mingw-w64-ucrt-x86_64-binutils
       - name: Confirm the manager selects the UCRT64 backend
         run: |
           test "$MSYSTEM" = "UCRT64"
