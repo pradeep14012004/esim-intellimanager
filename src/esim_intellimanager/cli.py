@@ -119,7 +119,7 @@ def handle_config(args, config: ConfigManager) -> int:
             if not validate_environment_name(name):
                 print(f"Invalid or reserved environment variable name: {name}", file=sys.stderr)
                 return 2
-            if any(ch in value for ch in ("\\n", "\\r", "\\0")):
+            if any(ch in value for ch in ("\n", "\r", "\0")):
                 print("Environment variable value contains an invalid control character", file=sys.stderr)
                 return 2
             config.data.setdefault("environment", {})[name] = value
@@ -241,7 +241,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[{item.status}] {item.display_name}: {item.installed_version or 'not detected'}")
             print(f"       {item.message}")
         if report.dependency_items:
-            print("\\nIntegration dependency checks")
+            print("\nIntegration dependency checks")
             print("-----------------------------")
             for item in report.dependency_items:
                 print(f"[{item.status}] {item.display_name}")
