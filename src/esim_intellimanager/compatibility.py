@@ -234,6 +234,46 @@ def load_profile(path: str | Path | None = None) -> dict[str, Any]:
     return validate_profile(data)
 
 
+def _linked_library_resolves(name: str, binary: Path) -> bool:
+    """Resolve a dependency name without executing the inspected binary."""
+    candidate = Path(name)
+    if candidate.is_absolute() and candidate.exists():
+        return True
+
+    if name.startswith(("@loader_path/", "@executable_path/")):
+        relative = name.split("/", 1)[1]
+        if (binary.parent / relative).exists():
+            return True
+    if name.startswith("$ORIGIN/"):
+        if (binary.parent / name.partition("/")[2]).exists():
+            return True
+
+    search_names = [candidate.name]
+    basename = candidate.name
+    if basename.lower().endswith(".dll"):
+        search_names.append(basename[:-4])
+    elif basename.startswith("lib"):
+        stem = basename[3:]
+        if ".so" in stem:
+            search_names.append(stem.split(".so", 1)[0])
+        elif stem.endswith(".dylib"):
+            search_names.append(stem[:-6])
+    search_names.append(name)
+
+    search_dirs = [binary.parent]
+    for variable in ("LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH", "PATH"):
+        search_dirs.extend(Path(part) for part in os.environ.get(variable, "").split(os.pathsep) if part)
+    for directory in search_dirs:
+        for item in {candidate.name, Path(name).name}:
+            if (directory / item).exists():
+                return True
+
+    for lookup_name in dict.fromkeys(search_names):
+        if shutil.which(lookup_name) or ctypes.util.find_library(lookup_name):
+            return True
+    return False
+
+
 def _evaluate_dependency_check(manager, check: dict[str, Any], index: int) -> CompatibilityItem:
     """Evaluate one declarative eSim integration dependency without modifying the host."""
     kind = check["kind"]
@@ -315,15 +355,7 @@ def _evaluate_dependency_check(manager, check: dict[str, Any], index: int) -> Co
         dependencies = sorted({name for name in dependencies if name not in ignored})
         unresolved = []
         for name in dependencies:
-            candidate = Path(name)
-            if candidate.is_absolute() and candidate.exists():
-                continue
-            if name.startswith("@loader_path/"):
-                if (binary.parent / name.partition("/")[2]).exists():
-                    continue
-            library_name = candidate.name
-            if (shutil.which(library_name) or ctypes.util.find_library(library_name)
-                    or ctypes.util.find_library(name)):
+            if _linked_library_resolves(name, binary):
                 continue
             unresolved.append(name)
         if unresolved:
