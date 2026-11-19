@@ -44,6 +44,22 @@
 - **Cross-platform package backends:** Homebrew on macOS, APT on Debian/Ubuntu, MSYS2 UCRT64 on Windows, and a limited Chocolatey fallback.
 - **Python distributions:** builds a wheel and source distribution; package data includes the bundled JSON profiles.
 
+## Task 5 requirement coverage
+
+The implementation addresses the eSim Automated Tool Manager requirements as follows:
+
+| Requirement | Implementation and scope |
+|---|---|
+| External tool installation management | Installs registered tools through Homebrew, APT, MSYS2 UCRT64, or the limited Chocolatey fallback; verifies executable discovery after installation. |
+| Update and upgrade management | Checks installed/latest package-manager version metadata where available and runs the selected backend's upgrade operation. |
+| Compatibility checks | Runs profile-based required-tool and optional numeric version-bound preflight checks. This is not full eSim workflow certification. |
+| Configuration management | Maintains per-user JSON settings, package-manager preference values, and custom executable paths; supports show, set, and reset commands. |
+| Dependency checker / diagnostics | Discovers registered tools, probes versions, and reports missing tools, probe warnings, executable paths, and health/readiness counts. |
+| CLI and logging interface | Provides command-line operations for inventory, diagnostics, package lifecycle, compatibility profiles, configuration, system details, and recent logs; writes console and persistent file logs. |
+| Cross-platform operation | Provides macOS/Homebrew, Debian/Ubuntu APT, Windows/MSYS2 UCRT64, and limited Windows/Chocolatey backends with the platform coverage described below. |
+
+The backends share a package-manager interface, while tool package identifiers are maintained in the central registry. The Windows UCRT64 backend covers all four tools; the Chocolatey fallback has verified mappings only for Ngspice and KiCad.
+
 ## Registered tools and platform support
 
 The application currently registers four tools:
