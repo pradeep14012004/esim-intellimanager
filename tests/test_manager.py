@@ -249,11 +249,19 @@ def test_custom_path_update_is_reported_as_externally_managed(tmp_path, monkeypa
     assert backend.commands == []
 
 
-def test_custom_path_install_upgrade_uninstall_do_not_call_package_backend(tmp_path):
+def test_custom_path_install_upgrade_uninstall_do_not_call_package_backend(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
     config = ConfigManager(tmp_path / "cfg.json")
     config.data["custom_paths"] = {"ghdl": str(tmp_path / "ghdl-docker")}
     backend = FakeBackend()
     manager = ToolManager(backend, logging.getLogger("test"), config)
+    # The host may already have a package-managed GHDL executable. An explicit
+    # custom path must still prevent this manager from modifying that package.
+    monkeypatch.setattr(
+        manager, "status",
+        lambda key: SimpleNamespace(installed=True, version="6.0.0", error=None),
+    )
     assert manager.install("ghdl") is False
     assert manager.upgrade("ghdl") is False
     assert manager.uninstall("ghdl") is False
