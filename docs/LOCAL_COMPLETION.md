@@ -1,8 +1,55 @@
-# Local Completion — macOS Apple Silicon
+# Final Host and Submission Verification — eSim IntelliManager 0.1.1
 
-This document records the exact host-side steps required to move the current observed inventory from 2/4 to 4/4. These commands must be run on the target Mac; GitHub edits cannot install software on the user's computer.
+This document separates checks supported by recorded evidence from tasks that still require the developer's own machine or GitHub account.
 
-## 1. Pull the latest changes and run regression tests
+## Verified package release
+
+- Production PyPI version: [esim-intellimanager 0.1.1](https://pypi.org/project/esim-intellimanager/0.1.1/).
+- A clean Python 3.11.9 virtual environment on macOS successfully installed `esim-intellimanager==0.1.1`.
+- `pip show` reported version 0.1.1 in that environment.
+- After refreshing the zsh command cache, `command -v esim-manager` resolved to `/tmp/esim-release-test/bin/esim-manager`.
+- `esim-manager --version` returned `eSim IntelliManager 0.1.1`, and `esim-manager --help` displayed the full command list.
+
+Reproduce the clean-install check:
+
+```bash
+python3 -m venv /tmp/esim-release-test
+source /tmp/esim-release-test/bin/activate
+python -m pip install --no-cache-dir --index-url https://pypi.org/simple esim-intellimanager==0.1.1
+python -m pip show esim-intellimanager
+rehash
+command -v esim-manager
+esim-manager --version
+esim-manager --help
+python -m pip check
+```
+
+## Previously recorded host EDA smoke tests
+
+The project validation record reports:
+
+- Ngspice 47 ran a DC voltage-divider operating-point test and returned 5.000 V.
+- KiCad CLI 10.0.8 returned its version.
+- Verilator 5.054 completed `--lint-only --Wall` on a small SystemVerilog module.
+- GHDL 6.0.0 returned its version through a Docker wrapper.
+
+The GHDL wrapper and Docker image lifecycle are externally managed. A full VHDL compile/simulate test and full eSim co-simulation are not claimed here. Re-run host commands before recording the demo and show the actual output.
+
+## Verified GitHub Actions
+
+Successful main-branch run:
+https://github.com/pradeep14012004/esim-intellimanager/actions/runs/44463413373
+
+All 11 jobs passed:
+- Nine OS/Python matrix jobs: macOS, Ubuntu and Windows with Python 3.10, 3.11 and 3.12.
+- Python wheel/source distribution build and validation.
+- Live Windows MSYS2 UCRT64 integration: four EDA packages installed, Verilator removed and reinstalled through IntelliManager, executable smoke checks passed, and 130 tests passed in the UCRT64 environment.
+
+This is a disposable GitHub-hosted runner result. It does not replace local package-operation validation on a developer-owned Windows, macOS or Linux host.
+
+## Local regression still to run
+
+After PR #12 is merged, pull the latest main branch and run on the developer Mac:
 
 ```bash
 cd ~/Downloads/esim-intellimanager
@@ -11,95 +58,29 @@ source .venv/bin/activate
 python -m pip install -e '.[test]'
 pytest -v
 python -m pip check
-```
-
-The expected result is no failing tests and no broken requirements. If any test fails, stop and share the complete output before continuing.
-
-## 2. Install KiCad (Homebrew cask)
-
-The manager's Homebrew backend now uses cask-specific commands for KiCad.
-
-```bash
-esim-manager install kicad
-```
-
-Verify the executable and version using KiCad's documented CLI subcommand:
-
-```bash
-/opt/homebrew/bin/kicad-cli version
-```
-
-If the command is not found, inspect the standard application path:
-
-```bash
-/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli version
-```
-
-If it works only at the application path, register that exact executable:
-
-```bash
-esim-manager config set custom-path kicad /Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli
-```
-
-The CLI version command prints a plain version number, which the updated manager parses.
-
-## 3. Install GHDL from the official upstream release
-
-Homebrew currently marks its GHDL cask deprecated/disabled (disable date 2026-09-01) because of Gatekeeper checks. Do not disable Gatekeeper, remove quarantine attributes, or force an installation through the disabled cask.
-
-The official GHDL v6.0.0 release lists a macOS 15 Apple Silicon archive:
-- Asset: `ghdl-llvm-6.0.0-macos15-aarch64.tar.gz`
-- Release: https://github.com/ghdl/ghdl/releases/tag/v6.0.0
-- SHA-256: `69beb5913a490b5971980bd045af6a63b6f52e861b444fa990bffac436587478`
-
-Download and verify it:
-
-```bash
-mkdir -p "$HOME/opt/ghdl-6.0.0"
-curl -L \
-  -o "$HOME/Downloads/ghdl-llvm-6.0.0-macos15-aarch64.tar.gz" \
-  "https://github.com/ghdl/ghdl/releases/download/v6.0.0/ghdl-llvm-6.0.0-macos15-aarch64.tar.gz"
-
-echo "69beb5913a490b5971980bd045af6a63b6f52e861b444fa990bffac436587478  $HOME/Downloads/ghdl-llvm-6.0.0-macos15-aarch64.tar.gz" | shasum -a 256 -c -
-
-tar -xzf "$HOME/Downloads/ghdl-llvm-6.0.0-macos15-aarch64.tar.gz" -C "$HOME/opt/ghdl-6.0.0"
-find "$HOME/opt/ghdl-6.0.0" -type f -name ghdl -perm -111
-```
-
-Use the exact path returned by `find` to test the executable:
-
-```bash
-"/absolute/path/returned/by/find" --version
-```
-
-If macOS reports that it cannot verify or open the executable, stop. Do not bypass Gatekeeper. Use another trusted upstream-supported method or leave GHDL as missing.
-
-If the executable runs, register it:
-
-```bash
-esim-manager config set custom-path ghdl /absolute/path/returned/by/find
-```
-
-## 4. Final verification
-
-```bash
+esim-manager --version
+esim-manager system-info
+esim-manager list
 esim-manager doctor
 esim-manager health
-env PATH=/usr/bin:/bin .venv/bin/esim-manager health
-pytest -v
-python -m pip check
 ```
 
-A genuine 100% readiness report requires all four tools to be found and to return a parseable version. It does not prove complete eSim compatibility or validate eSim-specific Ngspice code models.
+Record the real command outputs. Do not mark local regression complete until these commands have been run successfully on that machine.
 
-## 5. Private repository and evaluator access
+## Repository and handoff actions
 
-The repository was observed as Public during the GitHub check. Change it manually:
+The GitHub repository is confirmed **Private**:
+https://github.com/pradeep14012004/esim-intellimanager
 
-1. Open https://github.com/pradeep14012004/esim-intellimanager/settings.
-2. In General, scroll to Danger Zone.
-3. Choose Change repository visibility and select Private.
-4. Verify that `Eyantra698Sumanto` still has at least Read access after the visibility change. The collaborator permission lookup previously returned `read`.
-5. Verify the repository is inaccessible when signed out.
+The current collaborator permission lookup for `Eyantra698Sumanto` returned `none`. Add the evaluator with at least Read access, then verify the permission:
+https://github.com/pradeep14012004/esim-intellimanager/settings/access
 
-Do not send credentials or personal access tokens by email.
+The GitHub release `v0.1.1` exists, but its current metadata still marks it as a pre-release. Edit the release and clear **Set as a pre-release** if it is intended to be the stable production release:
+https://github.com/pradeep14012004/esim-intellimanager/releases/edit/450913580
+
+The following are manual handoff tasks and are not represented as complete:
+- Record the 5–10 minute demo using `docs/DEMO_SCRIPT.md`.
+- Attach the final report PDF.
+- Send the repository link and report to `contact-esim@fossee.in`.
+
+Do not send credentials or API tokens by email.
