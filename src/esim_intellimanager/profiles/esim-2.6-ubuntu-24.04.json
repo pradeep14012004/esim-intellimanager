@@ -1,0 +1,10 @@
+{
+  "profile_name": "eSim 2.6 on Ubuntu 24.04",
+  "description": "Version-only preflight derived from the FOSSEE/eSim v2.6 Ubuntu 24.04 installer. GHDL backend and custom NGHDL integration require separate validation.",
+  "required_tools": ["ngspice", "kicad", "ghdl", "verilator"],
+  "version_constraints": {
+    "ngspice": {"min_version": "45.2", "max_version": "45.2"},
+    "kicad": {"min_version": "9"},
+    "verilator": {"min_version": "5"}
+  }
+}
