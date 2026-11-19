@@ -40,14 +40,14 @@
 
 - [x] Published `esim-intellimanager==0.1.1` on production PyPI and verified a clean Python 3.11.9 installation.
 - [x] Created GitHub Release `v0.1.1` against `main`.
-- [ ] Change the GitHub Release from pre-release to a stable release before final handoff.
+- [x] GitHub Release `v0.1.1` is marked **Latest** and is no longer shown as a pre-release.
 
 ## Repository access and submission
 
 Repository: https://github.com/pradeep14012004/esim-intellimanager
 
 - [x] Repository visibility is Private.
-- [ ] Invite `Eyantra698Sumanto` as a collaborator with at least Read access (current permission check previously returned none).
+- [x] Sent `Eyantra698Sumanto` a repository collaborator invitation; GitHub shows **Pending invite** (acceptance remains pending).
 - [x] Verified latest main branch and successful post-merge cross-platform CI (macOS, Ubuntu, Windows; Python 3.10–3.12; Windows UCRT64 live integration).
 - [ ] Record the 5–10 minute demo.
 - [ ] Email repository URL and report to contact-esim@fossee.in.
