@@ -6,6 +6,7 @@ import pytest
 from esim_intellimanager.compatibility import (
     DEFAULT_PROFILE,
     evaluate_compatibility,
+    list_bundled_profiles,
     load_profile,
     validate_profile,
 )
@@ -182,3 +183,26 @@ def test_esim_26_ubuntu_2404_profile_is_loadable_and_scoped():
         "kicad": {"min_version": "9"},
         "verilator": {"min_version": "5"},
     }
+
+
+
+def test_bundled_profiles_are_discoverable_and_load_from_package_resources():
+    names = list_bundled_profiles()
+    assert names == ("esim-2.6-ubuntu-24.04", "esim-prototype")
+
+    prototype = load_profile("bundled:esim-prototype")
+    assert prototype["profile_name"] == "eSim prototype baseline"
+    assert prototype["required_tools"] == ["ngspice", "kicad", "ghdl", "verilator"]
+
+    ubuntu = load_profile("bundled:esim-2.6-ubuntu-24.04")
+    assert ubuntu["profile_name"] == "eSim 2.6 on Ubuntu 24.04"
+    assert ubuntu["version_constraints"]["ngspice"] == {
+        "min_version": "45.2",
+        "max_version": "45.2",
+    }
+
+
+def test_unknown_bundled_profile_lists_available_names():
+    with pytest.raises(ValueError, match="Unknown bundled compatibility profile") as exc:
+        load_profile("bundled:missing-profile")
+    assert "esim-prototype" in str(exc.value)
