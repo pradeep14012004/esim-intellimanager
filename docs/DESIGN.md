@@ -91,4 +91,4 @@ The user can set an eSim root and explicit integration variables in per-user con
 
 ## 13. Integration dependency profiles
 
-A JSON profile may declare checks of kind `file`, `directory`, `command`, `environment`, `python_module`, or `shared_library`. Relative file and directory paths resolve from the configured eSim root (or optionally the current working directory). Missing eSim root for a root-relative check is UNKNOWN, not a silent pass. Only declared dependencies are checked; the manager does not infer plugin requirements or certify full project execution.
+A JSON profile may declare checks of kind `file`, `directory`, `command`, `environment`, `python_module`, `shared_library`, or `binary_dependencies`. Relative file and directory paths resolve from the configured eSim root (or optionally the current working directory). Missing eSim root for a root-relative check is UNKNOWN, not a silent pass. Only declared dependencies are checked; the manager does not infer plugin requirements or certify full project execution.
