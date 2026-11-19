@@ -38,7 +38,7 @@
 - **Version-pinned installation:** install an exact package version through APT or Chocolatey; install an exact MSYS2 version from a matching local package archive; install Homebrew formulae from a reviewed versioned `.rb` Formula file. Homebrew casks (including KiCad) explicitly refuse arbitrary exact pins.
 - **Post-operation verification:** checks whether an executable can be discovered after installation, upgrade, or removal.
 - **Dependency diagnostics:** `doctor` identifies missing tools and version-probe failures; `health` reports a detection/readiness summary.
-- **Compatibility preflight:** evaluates required tools, numeric version bounds, and declared integration dependencies (files, directories, commands, environment variables, Python modules, and shared libraries) from JSON profiles.
+- **Compatibility preflight:** evaluates required tools, numeric version bounds, and declared integration dependencies (files, directories, commands, environment variables, Python modules, shared libraries, and linked-library tables of binaries) from JSON profiles.
 - **Bundled profiles:** ships with a conservative prototype profile and an evidence-based eSim 2.6 / Ubuntu 24.04 profile.
 - **Custom executable paths:** supports externally managed executables, including wrappers such as a Docker-backed GHDL command.
 - **Configuration and environment setup:** stores package-manager preferences, custom executable paths, eSim root, and user-defined environment variables; generates shell exports for Bash/zsh and PowerShell.
