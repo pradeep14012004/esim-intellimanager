@@ -170,4 +170,4 @@ These checks validate only the items explicitly declared in the profile. They do
 
 ## eSim compatibility
 
-The base dependency health report verifies executable presence and version output. A profile can additionally verify declared plugin/code-model paths, environment variables, commands, Python modules, and shared libraries. It does not automatically infer every transitive dependency or validate a full project simulation. Use the target eSim release's own dependency/build instructions and run integration tests before declaring compatibility.
+The base dependency health report verifies executable presence and version output. A profile can additionally verify declared plugin/code-model paths, environment variables, commands, Python modules, and shared libraries. A `binary_dependencies` check additionally inspects the executable's declared dynamic libraries with the native platform inspector; it does not execute the binary. The checker still does not validate library ABI compatibility or a full project simulation. Use the target eSim release's own dependency/build instructions and run integration tests before declaring compatibility.
