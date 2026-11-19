@@ -69,3 +69,13 @@ def test_non_debian_linux_does_not_select_apt(monkeypatch):
         assert "Debian/Ubuntu" in str(exc)
     else:
         raise AssertionError("APT backend must not be selected for Fedora")
+
+
+
+def test_msys2_backend_requires_ucrt64_shell_and_pacman(monkeypatch):
+    monkeypatch.setenv("MSYSTEM", "MINGW64")
+    monkeypatch.setattr(factory.shutil, "which", lambda name: "/usr/bin/pacman")
+    assert factory._msys2_available() is False
+
+    monkeypatch.setenv("MSYSTEM", "UCRT64")
+    assert factory._msys2_available() is True
