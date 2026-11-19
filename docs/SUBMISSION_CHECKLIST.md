@@ -11,7 +11,7 @@
 - [x] Custom executable paths and safeguards.
 - [x] Exact package-version install support for APT and Chocolatey; MSYS2 exact pin via verified local archive; Homebrew formula pin via a reviewed local Formula file (casks explicitly unsupported).
 - [x] eSim root and user-defined environment configuration with Bash/zsh/PowerShell export generation.
-- [x] Profile-driven file/directory, command, environment-variable, Python-module, and shared-library checks.
+- [x] Profile-driven file/directory, command, environment-variable, Python-module, shared-library, and linked-binary dependency checks.
 - [x] Dependency doctor and health report.
 - [x] CI matrix configured for macOS, Ubuntu and Windows, Python 3.10–3.12.
 - [ ] Confirm the new Windows MSYS2 UCRT64 live integration workflow passes (real package setup plus manager-driven reinstall).
