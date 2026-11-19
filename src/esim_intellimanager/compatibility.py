@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
+from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +23,16 @@ DEFAULT_PROFILE: dict[str, Any] = {
     "required_tools": ["ngspice", "kicad", "ghdl", "verilator"],
     "version_constraints": {},
 }
+
+BUNDLED_PROFILES: dict[str, str] = {
+    "esim-prototype": "esim-prototype.json",
+    "esim-2.6-ubuntu-24.04": "esim-2.6-ubuntu-24.04.json",
+}
+
+
+def list_bundled_profiles() -> tuple[str, ...]:
+    """Return the stable identifiers accepted by the bundled profile syntax."""
+    return tuple(sorted(BUNDLED_PROFILES))
 
 _VERSION_RE = re.compile(r"^\s*(\d+(?:\.\d+)*)\s*$")
 
@@ -119,9 +130,28 @@ def validate_profile(profile: dict[str, Any]) -> dict[str, Any]:
 
 
 def load_profile(path: str | Path | None = None) -> dict[str, Any]:
-    """Load a user profile or return the conservative built-in profile."""
+    """Load the default profile, an installed bundled profile, or a JSON file."""
     if path is None:
         return validate_profile(DEFAULT_PROFILE)
+
+    if isinstance(path, str) and path.startswith("bundled:"):
+        name = path.partition(":")[2].strip()
+        filename = BUNDLED_PROFILES.get(name)
+        if filename is None:
+            available = ", ".join(list_bundled_profiles())
+            raise ValueError(
+                f"Unknown bundled compatibility profile {name!r}. "
+                f"Available profiles: {available}"
+            )
+        resource = files("esim_intellimanager").joinpath("profiles", filename)
+        try:
+            data = json.loads(resource.read_text(encoding="utf-8"))
+        except OSError as exc:
+            raise ValueError(f"Cannot read bundled compatibility profile {name!r}: {exc}") from exc
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"Invalid JSON in bundled compatibility profile {name!r}: {exc}") from exc
+        return validate_profile(data)
+
     profile_path = Path(path).expanduser()
     try:
         data = json.loads(profile_path.read_text(encoding="utf-8"))
