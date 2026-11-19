@@ -2,7 +2,7 @@
 
 ## Demo environment
 
-The verified demo machine is macOS Apple Silicon with Python 3.11.9 and Homebrew. The installed tools detected on that machine are Ngspice 47, KiCad 10.0.8, GHDL 6.0.0 (Docker wrapper), and Verilator 5.054.
+The verified demo machine is macOS Apple Silicon with Python 3.11.9 and Homebrew. The production PyPI package 0.1.1 was installed successfully in a clean Python 3.11.9 virtual environment; the CLI resolved inside that environment and both `--version` and `--help` passed. Previously smoke-tested host tools were Ngspice 47, KiCad CLI 10.0.8, GHDL 6.0.0 (Docker wrapper), and Verilator 5.054. Re-run inventory before recording and show the actual output.
 
 Start in the project directory with the virtual environment active:
 
@@ -60,7 +60,7 @@ esim-manager install ngspice
 
 Do not run an upgrade or uninstall during a presentation unless you have a disposable test environment and have reviewed the package-manager transaction.
 
-For Windows, explain that the primary backend is MSYS2 UCRT64. Its package operations use pacman; `pacman -Syu` can update the whole MSYS2 environment, not only one package. Windows live package installation has not yet been independently demonstrated on this project machine.
+For Windows, explain that the primary backend is MSYS2 UCRT64. Its package operations use pacman; `pacman -Syu` can update the whole MSYS2 environment, not only one package. The live Windows CI job has successfully installed all four real EDA packages, removed and reinstalled Verilator through IntelliManager, run executable smoke checks, and passed 130 tests on a disposable GitHub Actions runner. This is not a claim of validation on a developer-owned Windows host.
 
 ## 3:20–4:05 — Configuration
 
@@ -78,7 +78,18 @@ Optional, non-destructive inspection:
 cat ~/.config/esim-intellimanager/config.json
 ```
 
-## 4:05–4:50 — Compatibility preflight (prototype)\n\nRun:\n\n```bash\nesim-manager compat\nesim-manager compat --profile profiles/esim-prototype.json\n```\n\n**Say:** “The compatibility preflight checks the required tool inventory and optional version bounds from a JSON profile. The bundled profile intentionally does not invent eSim release-specific version requirements. A compatible result means the configured preflight passed; it is not full plugin or simulation-flow certification.”\n\n## 4:50–5:25 — Action and error logs
+## 4:05–4:50 — Compatibility preflight
+
+Run:
+
+```bash
+esim-manager profiles
+esim-manager compat --profile bundled:esim-prototype
+```
+
+**Say:** “The compatibility preflight checks the required tool inventory and optional version or dependency conditions declared in a JSON profile. The bundled prototype profile checks tool presence and version readability only; it does not certify eSim plugins, code models or full simulation workflows.”
+
+## 4:50–5:25 — Action and error logs
 
 Run:
 
@@ -105,12 +116,12 @@ pytest -v
 python -m pip check
 ```
 
-**Say:** “The local Mac test suite passes 61 tests, and the Python environment reports no broken requirements. GitHub Actions has also passed all nine jobs across macOS, Ubuntu and Windows with Python 3.10, 3.11 and 3.12.”
+**Say:** “The project’s GitHub Actions workflow passed all 11 jobs: nine OS/Python matrix jobs, package build and distribution validation, and the live Windows MSYS2 UCRT64 integration job.”
 
-Show the latest successful workflow:
-https://github.com/pradeep14012004/esim-intellimanager/actions/runs/44272255541
+Show the successful main-branch workflow:
+https://github.com/pradeep14012004/esim-intellimanager/actions/runs/44463413373
 
-Clarify that CI uses mocked package-manager runners. It validates platform selection and command construction, not live installation of every EDA package.
+The live Windows job installed all four EDA packages, removed and reinstalled Verilator through IntelliManager, checked inventory and update metadata, ran executable smoke checks, and passed 130 tests in the UCRT64 environment. The general unit matrix uses fake package-manager runners; this separate integration job covers live Windows package operations on a disposable CI runner.
 
 ## 6:15–7:00 — Architecture and limitations
 
@@ -124,9 +135,9 @@ Briefly show:
 Mention these limitations accurately:
 
 - The demonstrated Mac's GHDL Docker image lifecycle is externally managed; IntelliManager detects the configured wrapper but does not update its image.
-- Windows MSYS2 backend logic is covered by CI, but live Windows package installation still needs a real MSYS2 UCRT64 integration test.
+- Windows MSYS2 UCRT64 package installation/reinstallation is verified in disposable CI; developer-owned Windows host validation remains separate.
 - Executable and version detection does not validate every eSim plugin, code model or complete simulation flow.
 
 ## Closing statement
 
-“The prototype provides a single CLI for EDA tool inventory, version checks, dependency health, package management, configuration and persistent logs. It supports Homebrew on macOS, APT on Debian/Ubuntu, and MSYS2 UCRT64 on Windows, with a limited Chocolatey fallback. The automated tests pass across the three CI operating systems, while live package integration and eSim-release-specific compatibility remain areas for further validation.”
+“The prototype provides a single CLI for EDA tool inventory, version checks, dependency health, package management, configuration and persistent logs. It supports Homebrew on macOS, APT on Debian/Ubuntu, and MSYS2 UCRT64 on Windows, with a limited Chocolatey fallback. Cross-platform CI and live Windows UCRT64 integration pass; full eSim workflow compatibility remains outside the current certification scope.”

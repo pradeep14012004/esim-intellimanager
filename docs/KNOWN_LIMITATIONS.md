@@ -16,7 +16,7 @@
 - The backend invokes `pacman -Syu` for install/upgrade operations to avoid unsupported partial upgrades. This may update the entire MSYS2 environment.
 - Package availability and versions follow the MSYS2 rolling repository.
 - The Chocolatey fallback is deliberately partial if pacman is absent.
-- A dedicated Windows Actions job sets up MSYS2 UCRT64, installs the four real EDA packages, removes and reinstalls Verilator through IntelliManager, checks inventory/update metadata, and runs executable smoke checks. The job must pass before claiming verified live Windows package operations.
+- The dedicated Windows Actions job passed on the disposable runner in workflow run [44463413373](https://github.com/pradeep14012004/esim-intellimanager/actions/runs/44463413373): it set up MSYS2 UCRT64, installed all four real EDA packages, removed and reinstalled Verilator through IntelliManager, checked inventory/update metadata, ran executable smoke checks, and passed 130 tests. This does not replace developer-owned Windows host validation.
 
 ## GHDL Docker wrapper
 
@@ -44,7 +44,7 @@
 ## Future work
 
 - Add a first-class Docker image backend for GHDL lifecycle management.
-- Add live install/update/uninstall tests in disposable macOS, Ubuntu and Windows MSYS2 environments.
+- Extend live install/update/uninstall coverage on disposable macOS and Ubuntu environments; the Windows MSYS2 UCRT64 install/reinstall path is already exercised by CI.
 - Add eSim release profiles sourced from official manifests, plugin/code-model path checks and actual sample-design integration tests.
 - Add smoke-test adapters and distinguish tool-version preflight from verified workflow compatibility.
 - Add other Linux package backends only with maintained package mappings and CI coverage.
