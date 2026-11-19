@@ -94,7 +94,7 @@ pytest -v
 python -m pip check
 ```
 
-GitHub Actions runs unit tests on macOS, Ubuntu and Windows with Python 3.10, 3.11 and 3.12. The unit suite uses fake package-manager runners; it does not prove live package installation on every platform. The Windows workflow validates manager/backend logic, while live MSYS2 integration should be tested from a Windows MSYS2 UCRT64 terminal.
+GitHub Actions runs unit tests on macOS, Ubuntu and Windows with Python 3.10, 3.11 and 3.12. The general unit suite uses fake package-manager runners. A separate live Windows MSYS2 UCRT64 CI job has passed: it installed all four real EDA packages, removed and reinstalled Verilator through IntelliManager, checked inventory/update metadata, ran executable smoke checks, and passed 130 tests. This result is for a disposable GitHub Actions runner; package operations on a developer-owned host should still be validated separately.
 
 ## Exact-version package installation
 
