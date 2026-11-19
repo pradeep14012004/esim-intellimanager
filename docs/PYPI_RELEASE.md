@@ -1,16 +1,15 @@
 # Building and publishing Python distributions
 
-The next package build uses version `0.1.1` from `pyproject.toml`. Version `0.1.0`
-remains an immutable historical release on both production PyPI and TestPyPI.
+The current production release is version `0.1.1`. Version `0.1.0` remains an immutable historical release on production PyPI and TestPyPI. The next planned release after 0.1.1 should use a new version, currently 0.1.2.
 
 ## Current publication status
 
-- [Production PyPI: esim-intellimanager 0.1.0](https://pypi.org/project/esim-intellimanager/0.1.0/) — the wheel and source distribution upload completed successfully through Twine; the wheel was then installed from production PyPI in a clean Python 3.11 virtual environment on macOS Apple Silicon.
+- [Production PyPI: esim-intellimanager 0.1.1](https://pypi.org/project/esim-intellimanager/0.1.1/) — the wheel and source distribution upload completed successfully through Twine; the wheel was then installed from production PyPI in a clean Python 3.11.9 virtual environment on macOS Apple Silicon. The CLI resolved inside the environment, and `--version` and `--help` passed.
 - [TestPyPI: esim-intellimanager 0.1.0](https://test.pypi.org/project/esim-intellimanager/0.1.0/) — both distributions were uploaded and the wheel was installed in a separate clean virtual environment.
 - Production package checks passed: `esim-manager --version`, `profiles`, `system-info`, `list`, `doctor`, `health`, prototype compatibility preflight, configuration persistence, and `python -m pip check`.
 - Host EDA smoke tests passed for Ngspice 47 (voltage divider output 5.000 V), Verilator 5.054 (SystemVerilog lint), and KiCad CLI 10.0.8 (version query). GHDL 6.0.0 runs through a Docker wrapper and its version query passed; VHDL compile/simulation has not yet been verified.
 - The `esim-prototype` profile proves executable discovery/version parsing only; it does not certify full eSim integration or workflow compatibility.
-- The 0.1.1 patch updates the packaged PyPI long description and release documentation. PyPI does not replace metadata for an already-published version, so this correction must ship in a new version.
+- Version 0.1.1 is already published and immutable. Any future package metadata or code changes must be released as a new version (0.1.2 or later).
 
 ## Build locally
 
@@ -77,9 +76,7 @@ smoke test itself is the installation plus the `--version` and `profiles` comman
 
 ## Production PyPI publication
 
-Version `0.1.0` is already published and must not be re-uploaded. The prepared
-`0.1.1` patch refreshes the long description carried by the distribution. Before
-uploading, build fresh distributions and validate both files:
+Version `0.1.1` is already published and must not be re-uploaded. For the next release, first bump the version in `pyproject.toml` (for example, to `0.1.2`). Before uploading, build fresh distributions and validate both files:
 
 ```bash
 python -m build
@@ -101,15 +98,13 @@ production PyPI token as the password. Never put the token directly in a command
 repository, issue, CI log, or chat.
 
 PyPI does not allow replacing an existing file for the same project version. Do not
-attempt to re-upload an existing version; publish a new version instead. After upload, install version `0.1.1` from production PyPI in a new virtual
-environment and verify the CLI entry point, bundled profiles, and dependency
-integrity. For example:
+attempt to re-upload an existing version; publish a new version instead. After upload, install the exact new version (for example `0.1.2`) from production PyPI in a new virtual environment and verify the CLI entry point, bundled profiles, and dependency integrity. For example:
 
 ```bash
-python3 -m venv .venv-pypi-0.1.1
+python3 -m venv .venv-pypi-0.1.2
 source .venv-pypi-0.1.1/bin/activate
 python -m pip install --upgrade pip
-python -m pip install esim-intellimanager==0.1.1
+python -m pip install esim-intellimanager==0.1.2
 esim-manager --version
 esim-manager profiles
 python -m pip check
