@@ -163,3 +163,17 @@ esim-manager compat --profile ./local-esim-integration.json
 PowerShell users can use Invoke-Expression (esim-manager env shell --shell powershell). The exporter prints safe commands; it cannot directly mutate its parent shell. IntelliManager does not presume undocumented environment variable names—configure the ones documented by the target eSim release or local integration.
 
 A successful profile means only that its listed checks passed. It does not execute a project, verify ABI compatibility, or certify an NGHDL co-simulation. Add explicit file checks for required plugin/code-model artifacts and run actual sample designs for end-to-end evidence.
+## Windows MSYS2 UCRT64 executable selection
+
+For the MSYS2 UCRT64 packages, IntelliManager uses the console-capable `ngspice_con` executable for version probes (with Ngspice's documented `-v` option) rather than the GUI `ngspice` executable, which may not exit correctly when standard streams are redirected. The Verilator package provides a Perl `verilator` launcher and the native `verilator_bin.exe`; IntelliManager prefers `verilator_bin` for discovery/version checks on Windows. Both packages are listed in the MSYS2 UCRT64 package manifests. This selection is specific to the Windows runtime; macOS and Linux continue to use their usual `ngspice` and `verilator` commands.
+
+To confirm the package contents and smoke-test the command-line binaries from an MSYS2 UCRT64 terminal:
+
+```bash
+pacman -Ql mingw-w64-ucrt-x86_64-ngspice mingw-w64-ucrt-x86_64-verilator
+ngspice_con -v
+verilator_bin.exe --version
+esim-manager doctor
+```
+
+The GUI `ngspice.exe` remains installed for interactive use; the manager's console probe does not remove or replace it.
