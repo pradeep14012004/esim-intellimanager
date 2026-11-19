@@ -310,7 +310,7 @@ def test_binary_dependency_check_reports_unresolved_shared_libraries(tmp_path, m
             " 0x00000001 (NEEDED) Shared library: [libmissing-esim.so.1]\\n"
         ), stderr=""))
     monkeypatch.setattr(compatibility.ctypes.util, "find_library",
-        lambda name: "libc.so.6" if name == "libc.so.6" else None)
+        lambda name: "libc.so.6" if name == "c" else None)
     manager = FakeManager({"ngspice": state("ngspice", version="47")})
     manager.config = SimpleNamespace(data={})
     report = evaluate_compatibility(manager, {
