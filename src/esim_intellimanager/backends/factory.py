@@ -1,6 +1,7 @@
 """Select and identify the package backend for the host platform."""
 from __future__ import annotations
 
+import os
 import platform
 import shutil
 
@@ -25,8 +26,8 @@ def _supports_apt() -> bool:
 
 
 def _msys2_available() -> bool:
-    """MSYS2 pacman is expected on PATH in its UCRT64 terminal."""
-    return shutil.which("pacman") is not None
+    """Require the actual MSYS2 UCRT64 shell, not any MSYS2/MinGW shell."""
+    return os.environ.get("MSYSTEM", "").upper() == "UCRT64" and shutil.which("pacman") is not None
 
 
 def detect_platform() -> dict[str, str]:
