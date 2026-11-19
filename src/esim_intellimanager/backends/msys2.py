@@ -39,6 +39,12 @@ class Msys2Backend(PackageManagerBackend):
         archive_path = Path(archive).expanduser()
         if not archive_path.is_file():
             return CommandResult(2, "", f"MSYS2 package archive does not exist: {archive_path}")
+        expected_prefix = f"{package}-{version}-"
+        if not archive_path.name.startswith(expected_prefix):
+            return CommandResult(
+                2, "",
+                f"Archive filename must start with {expected_prefix!r} to match the requested package/version",
+            )
         return self.runner([self.pacman_path, "-U", "--noconfirm", str(archive_path)], timeout=1800)
 
 
