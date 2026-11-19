@@ -102,7 +102,7 @@ attempt to re-upload an existing version; publish a new version instead. After u
 
 ```bash
 python3 -m venv .venv-pypi-0.1.2
-source .venv-pypi-0.1.1/bin/activate
+source .venv-pypi-0.1.2/bin/activate
 python -m pip install --upgrade pip
 python -m pip install esim-intellimanager==0.1.2
 esim-manager --version
