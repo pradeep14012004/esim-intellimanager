@@ -291,3 +291,60 @@ def test_shared_library_dependency_uses_platform_lookup(monkeypatch):
     report = evaluate_compatibility(manager, profile)
     assert report.status == "COMPATIBLE"
     assert report.dependency_items[0].installed_version == "libngspice.so.0"
+
+
+
+def test_binary_dependency_check_reports_unresolved_shared_libraries(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    import esim_intellimanager.compatibility as compatibility
+
+    binary = tmp_path / "ngspice"
+    binary.write_bytes(b"test binary")
+    monkeypatch.setattr(compatibility.sys, "platform", "linux")
+    monkeypatch.setattr(compatibility.os, "name", "posix")
+    monkeypatch.setattr(compatibility.shutil, "which",
+        lambda name: "/usr/bin/readelf" if name == "readelf" else None)
+    monkeypatch.setattr(compatibility.subprocess, "run", lambda *args, **kwargs:
+        SimpleNamespace(returncode=0, stdout=(
+            " 0x00000001 (NEEDED) Shared library: [libc.so.6]\\n"
+            " 0x00000001 (NEEDED) Shared library: [libmissing-esim.so.1]\\n"
+        ), stderr=""))
+    monkeypatch.setattr(compatibility.ctypes.util, "find_library",
+        lambda name: "libc.so.6" if name == "libc.so.6" else None)
+    manager = FakeManager({"ngspice": state("ngspice", version="47")})
+    manager.config = SimpleNamespace(data={})
+    report = evaluate_compatibility(manager, {
+        "profile_name": "binary dependencies",
+        "required_tools": ["ngspice"],
+        "dependency_checks": [
+            {"kind": "binary_dependencies", "name": "Ngspice linked libraries", "path": str(binary)}
+        ],
+    })
+    assert report.status == "INCOMPATIBLE"
+    assert "libmissing-esim.so.1" in report.dependency_items[0].message
+
+
+def test_binary_dependency_check_passes_when_all_libraries_resolve(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    import esim_intellimanager.compatibility as compatibility
+
+    binary = tmp_path / "ngspice"
+    binary.write_bytes(b"test binary")
+    monkeypatch.setattr(compatibility.sys, "platform", "linux")
+    monkeypatch.setattr(compatibility.os, "name", "posix")
+    monkeypatch.setattr(compatibility.shutil, "which",
+        lambda name: "/usr/bin/readelf" if name == "readelf" else None)
+    monkeypatch.setattr(compatibility.subprocess, "run", lambda *args, **kwargs:
+        SimpleNamespace(returncode=0, stdout="Shared library: [libc.so.6]\\n", stderr=""))
+    monkeypatch.setattr(compatibility.ctypes.util, "find_library", lambda name: name)
+    manager = FakeManager({"ngspice": state("ngspice", version="47")})
+    manager.config = SimpleNamespace(data={})
+    report = evaluate_compatibility(manager, {
+        "profile_name": "binary dependencies",
+        "required_tools": ["ngspice"],
+        "dependency_checks": [
+            {"kind": "binary_dependencies", "name": "Ngspice linked libraries", "path": str(binary)}
+        ],
+    })
+    assert report.status == "COMPATIBLE"
+    assert "All 1 discovered linked libraries are resolvable" in report.dependency_items[0].message
