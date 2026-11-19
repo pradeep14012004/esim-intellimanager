@@ -167,7 +167,7 @@ def validate_profile(profile: dict[str, Any]) -> dict[str, Any]:
             check["path"] = bool(raw_check.get("path", False))
         elif kind == "python_module":
             module = raw_check.get("module")
-            if not isinstance(module, str) or not re.fullmatch(r"[A-Za-z_]\\w*(?:\\.[A-Za-z_]\\w*)*", module):
+            if not isinstance(module, str) or not re.fullmatch(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*", module):
                 raise ValueError(f"dependency_checks[{index}].module must be a dotted Python module name")
             check["module"] = module
         elif kind == "shared_library":
