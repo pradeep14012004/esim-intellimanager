@@ -32,6 +32,12 @@ class HomebrewBackend(PackageManagerBackend):
             return self.runner([self.brew_path, "install", "--cask", formula], timeout=1800)
         return self.runner([self.brew_path, "install", formula], timeout=1800)
 
+    def install_version(self, package: str, version: str, archive: str | None = None) -> CommandResult:
+        # Homebrew does not provide a general exact-version install interface for
+        # arbitrary formulae/casks. Refuse rather than silently installing latest.
+        return CommandResult(2, "", f"Homebrew cannot guarantee an exact version pin for {package}; use a verified custom build or another package source")
+
+
     def upgrade(self, formula: str) -> CommandResult:
         if self._is_cask(formula):
             return self.runner([self.brew_path, "upgrade", "--cask", formula], timeout=1800)
