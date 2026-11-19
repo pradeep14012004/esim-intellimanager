@@ -8,7 +8,7 @@ This is deliberately a **prototype preflight**, not a certification that a parti
 
 ## Run the built-in profile
 
-After installing the project in editable mode:
+After installing the package or the repository in editable mode:
 
 ```bash
 esim-manager compat
@@ -16,10 +16,28 @@ esim-manager compat
 
 The default profile is conservative: it requires Ngspice, KiCad, GHDL and Verilator to be discoverable and to return a parseable version. It does not impose release-specific version limits because this repository does not yet contain a verified dependency matrix tied to an exact eSim release.
 
-Use a custom profile:
+List the profiles bundled in the installed package:
 
 ```bash
-esim-manager compat --profile profiles/esim-prototype.json
+esim-manager profiles
+```
+
+Use an installed bundled profile without a repository checkout:
+
+```bash
+esim-manager compat --profile bundled:esim-prototype
+```
+
+The eSim 2.6 / Ubuntu 24.04 profile is also bundled, but must only be used on Ubuntu 24.04:
+
+```bash
+esim-manager compat --profile bundled:esim-2.6-ubuntu-24.04
+```
+
+A custom JSON profile can still be loaded by path:
+
+```bash
+esim-manager compat --profile ./my-compatibility-profile.json
 ```
 
 ## Profile format

@@ -81,6 +81,25 @@ python -m pip install -e '.[test]'
 
 On Windows PowerShell without MSYS2, activate with `.venv\Scripts\Activate.ps1` and use `py -m pip install -e ".[test]"`. This selects the limited Chocolatey fallback.
 
+## Install from PyPI
+
+After a version is published to PyPI, install the CLI with:
+
+```bash
+python -m pip install esim-intellimanager
+esim-manager --version
+```
+
+The package includes the compatibility profiles. List them with `esim-manager profiles`,
+or run a bundled profile without a repository checkout:
+
+```bash
+esim-manager compat --profile bundled:esim-prototype
+```
+
+The `bundled:esim-2.6-ubuntu-24.04` profile is specifically scoped to Ubuntu 24.04.
+It is a version-only preflight, not full eSim workflow certification.
+
 ## Usage
 
 ```bash
@@ -114,7 +133,7 @@ GitHub Actions runs the unit suite on macOS, Ubuntu and Windows with Python 3.10
 
 ## EDA compatibility preflight (prototype)
 
-The `compat` command checks required tools and optional user-supplied minimum/maximum numeric dotted-version bounds. The built-in `profiles/esim-prototype.json` requires the four registered tools but intentionally sets no release-specific bounds. Add version constraints only after verifying them against the exact eSim release dependency manifest. See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) for profile syntax, result meanings and limitations. A `COMPATIBLE` result without configured bounds means only that required executables were found and their versions parsed; it does not certify plugins, code models or complete simulation flows.
+The `compat` command checks required tools and optional user-supplied minimum/maximum numeric dotted-version bounds. Use `esim-manager profiles` to list the profiles bundled with the installed package. Select one with `esim-manager compat --profile bundled:esim-prototype`, or provide a path to your own JSON profile. The bundled eSim 2.6 profile is specifically scoped to Ubuntu 24.04: `bundled:esim-2.6-ubuntu-24.04`. Add version constraints only after verifying them against the exact eSim release dependency manifest. See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) for profile syntax, result meanings and limitations. A `COMPATIBLE` result without configured bounds means only that required executables were found and their versions parsed; it does not certify plugins, code models or complete simulation flows.
 
 ## Configuration and logs
 
@@ -147,3 +166,9 @@ The demonstrated Mac uses a custom executable path pointing to `~/.local/bin/ghd
 ## eSim compatibility boundary
 
 Executable/version checks cannot prove that eSim-specific Ngspice code models, `ivlng`, `ghdl.cm`, Icarus Verilog integration, or a particular eSim release's version constraints are satisfied. A compatibility profile must be built from the target eSim release's actual dependency manifest/build instructions and tested against that release. Do not interpret 100% readiness as an eSim compatibility score.
+
+
+## Packaging and TestPyPI
+
+See [docs/PYPI_RELEASE.md](docs/PYPI_RELEASE.md) for building distributions, validating
+the wheel and source archive, and testing an upload through TestPyPI before production PyPI.

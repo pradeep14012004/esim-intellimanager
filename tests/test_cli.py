@@ -106,3 +106,11 @@ def test_health_command_healthy_when_all_dependencies_verified(monkeypatch, caps
     output = capsys.readouterr().out
     assert "Readiness              : 100.0%" in output
     assert "Overall status: HEALTHY" in output
+
+
+
+def test_profiles_command_lists_bundled_profiles(capsys):
+    assert cli.main(["profiles"]) == 0
+    output = capsys.readouterr().out
+    assert "esim-prototype" in output
+    assert "esim-2.6-ubuntu-24.04" in output
