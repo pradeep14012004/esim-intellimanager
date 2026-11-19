@@ -128,6 +128,7 @@ Profiles may include an optional dependency_checks array in addition to required
 | environment | variable | The variable is set; optional expected checks exact value and path=true checks that its value names an existing path. |
 | python_module | module | Python can resolve the dotted module with importlib. |
 | shared_library | library | The platform loader can locate a library name via ctypes.util.find_library. |
+| binary_dependencies | path | Reads a binary's linked-library table using `otool` (macOS), `readelf` (Linux), or `objdump` (Windows/MSYS2) and reports unresolved libraries. It does not execute the binary. |
 
 For file/directory checks, relative paths default to the configured eSim root. Set base to cwd to resolve relative to the current working directory. Absolute paths are also accepted. If a root-relative check is configured but no eSim root is set, the result is UNKNOWN until the root is configured.
 
