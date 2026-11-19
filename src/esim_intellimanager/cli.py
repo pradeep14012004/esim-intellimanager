@@ -240,6 +240,12 @@ def main(argv: list[str] | None = None) -> int:
         for item in report.items:
             print(f"[{item.status}] {item.display_name}: {item.installed_version or 'not detected'}")
             print(f"       {item.message}")
+        if report.dependency_items:
+            print("\\nIntegration dependency checks")
+            print("-----------------------------")
+            for item in report.dependency_items:
+                print(f"[{item.status}] {item.display_name}")
+                print(f"       {item.message}")
         print(f"\nOverall compatibility: {report.status}")
         print(f"Scope: {report.scope_note}")
         return 0 if report.status == "COMPATIBLE" else 1
