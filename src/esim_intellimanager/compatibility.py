@@ -308,9 +308,9 @@ def _evaluate_dependency_check(manager, check: dict[str, Any], index: int) -> Co
                 for line in result.stdout.splitlines()[1:] if line.strip()
             ]
         elif os.name == "nt":
-            dependencies = re.findall(r"(?im)^\\s*DLL Name:\\s*([^\\s]+)", result.stdout)
+            dependencies = re.findall(r"(?im)^\s*DLL Name:\s*([^\s]+)", result.stdout)
         else:
-            dependencies = re.findall(r"Shared library:\\s*\\[([^]]+)\\]", result.stdout)
+            dependencies = re.findall(r"Shared library:\s*\[([^]]+)\]", result.stdout)
         ignored = set(check.get("ignore", []))
         dependencies = sorted({name for name in dependencies if name not in ignored})
         unresolved = []
