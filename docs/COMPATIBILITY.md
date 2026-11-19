@@ -145,7 +145,8 @@ Example profile (change file names to match the exact installed eSim release and
     {"kind": "command", "name": "Ngspice command", "command": "ngspice"},
     {"kind": "environment", "name": "eSim root", "variable": "ESIM_HOME", "path": true},
     {"kind": "python_module", "name": "NumPy", "module": "numpy"},
-    {"kind": "shared_library", "name": "Ngspice shared library", "library": "ngspice"}
+    {"kind": "shared_library", "name": "Ngspice shared library", "library": "ngspice"},
+    {"kind": "binary_dependencies", "name": "Ngspice linked libraries", "path": "bin/ngspice"}
   ]
 }
 ```
