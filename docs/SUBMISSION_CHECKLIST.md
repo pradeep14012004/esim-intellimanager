@@ -9,7 +9,7 @@
 - [x] Limited Windows/Chocolatey fallback for Ngspice and KiCad.
 - [x] Explicit refusal for unmapped Chocolatey packages (GHDL and Verilator).
 - [x] Custom executable paths and safeguards.
-- [x] Exact package-version install support for APT and Chocolatey; MSYS2 exact pin via verified local archive; explicit unsupported result for Homebrew.
+- [x] Exact package-version install support for APT and Chocolatey; MSYS2 exact pin via verified local archive; Homebrew formula pin via a reviewed local Formula file (casks explicitly unsupported).
 - [x] eSim root and user-defined environment configuration with Bash/zsh/PowerShell export generation.
 - [x] Profile-driven file/directory, command, environment-variable, Python-module, and shared-library checks.
 - [x] Dependency doctor and health report.
