@@ -114,3 +114,11 @@ def test_profiles_command_lists_bundled_profiles(capsys):
     output = capsys.readouterr().out
     assert "esim-prototype" in output
     assert "esim-2.6-ubuntu-24.04" in output
+
+
+
+def test_package_version_matches_distribution_metadata():
+    from importlib.metadata import version as distribution_version
+    from esim_intellimanager import __version__
+
+    assert __version__ == distribution_version("esim-intellimanager")
