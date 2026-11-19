@@ -72,11 +72,10 @@ Record the real command outputs. Do not mark local regression complete until the
 The GitHub repository is confirmed **Private**:
 https://github.com/pradeep14012004/esim-intellimanager
 
-The current collaborator permission lookup for `Eyantra698Sumanto` returned `none`. Add the evaluator with at least Read access, then verify the permission:
+The repository access page now shows **0 collaborators and 1 invitation**. The invitation to `Eyantra698Sumanto` is pending the evaluator's acceptance. After acceptance, verify that the account appears under collaborators with at least Read access:
 https://github.com/pradeep14012004/esim-intellimanager/settings/access
 
-The GitHub release `v0.1.1` exists, but its current metadata still marks it as a pre-release. Edit the release and clear **Set as a pre-release** if it is intended to be the stable production release:
-https://github.com/pradeep14012004/esim-intellimanager/releases/edit/450913580
+The GitHub release `v0.1.1` is displayed with the green **Latest** badge and no pre-release marker. The stable-release conversion is complete.
 
 The following are manual handoff tasks and are not represented as complete:
 - Record the 5–10 minute demo using `docs/DEMO_SCRIPT.md`.
