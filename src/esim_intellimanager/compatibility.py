@@ -11,6 +11,8 @@ import json
 import os
 import re
 import shutil
+import subprocess
+import sys
 from dataclasses import dataclass
 from importlib.resources import files
 from pathlib import Path
@@ -130,7 +132,7 @@ def validate_profile(profile: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(dependency_checks, list):
         raise ValueError("dependency_checks must be a list")
     normalized_checks: list[dict[str, Any]] = []
-    allowed_kinds = {"file", "directory", "command", "environment", "python_module", "shared_library"}
+    allowed_kinds = {"file", "directory", "command", "environment", "python_module", "shared_library", "binary_dependencies"}
     for index, raw_check in enumerate(dependency_checks):
         if not isinstance(raw_check, dict):
             raise ValueError(f"dependency_checks[{index}] must be an object")
@@ -150,6 +152,19 @@ def validate_profile(profile: dict[str, Any]) -> dict[str, Any]:
             if base not in {"esim_root", "cwd"}:
                 raise ValueError(f"dependency_checks[{index}].base must be 'esim_root' or 'cwd'")
             check["base"] = base
+        elif kind == "binary_dependencies":
+            path_value = raw_check.get("path")
+            if not isinstance(path_value, str) or not path_value.strip():
+                raise ValueError(f"dependency_checks[{index}].path must be non-empty")
+            check["path"] = path_value
+            base = raw_check.get("base", "esim_root")
+            if base not in {"esim_root", "cwd"}:
+                raise ValueError(f"dependency_checks[{index}].base must be 'esim_root' or 'cwd'")
+            check["base"] = base
+            ignored = raw_check.get("ignore", [])
+            if not isinstance(ignored, list) or any(not isinstance(item, str) for item in ignored):
+                raise ValueError(f"dependency_checks[{index}].ignore must be a list of library names")
+            check["ignore"] = ignored
         elif kind == "command":
             command = raw_check.get("command")
             if not isinstance(command, str) or not command.strip():
@@ -248,6 +263,74 @@ def _evaluate_dependency_check(manager, check: dict[str, Any], index: int) -> Co
         return CompatibilityItem(key, label, "COMPATIBLE" if resolved else "INCOMPATIBLE",
             resolved, f"Command found: {resolved}" if resolved else f"Command not found on PATH: {check['command']}")
 
+    if kind == "binary_dependencies":
+        raw_path = Path(check["path"]).expanduser()
+        if raw_path.is_absolute():
+            binary = raw_path
+        elif check.get("base") == "cwd":
+            binary = Path.cwd() / raw_path
+        else:
+            config = getattr(manager, "config", None)
+            root_value = config.data.get("esim_root") if config else None
+            if not root_value:
+                return CompatibilityItem(key, label, "UNKNOWN", None,
+                    "No eSim root is configured for the relative binary dependency check.")
+            binary = Path(root_value).expanduser() / raw_path
+        binary = binary.resolve()
+        if not binary.is_file():
+            return CompatibilityItem(key, label, "INCOMPATIBLE", None,
+                f"Binary to inspect does not exist: {binary}")
+
+        if sys.platform == "darwin":
+            inspector = shutil.which("otool")
+            args = [inspector, "-L", str(binary)] if inspector else None
+        elif os.name == "nt":
+            inspector = shutil.which("objdump")
+            args = [inspector, "-p", str(binary)] if inspector else None
+        else:
+            inspector = shutil.which("readelf")
+            args = [inspector, "-d", str(binary)] if inspector else None
+        if not args:
+            return CompatibilityItem(key, label, "UNKNOWN", None,
+                "No safe binary dependency inspector found (otool on macOS, readelf on Linux, objdump on Windows).")
+        try:
+            result = subprocess.run(args, capture_output=True, text=True, timeout=15,
+                check=False, encoding="utf-8", errors="replace")
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            return CompatibilityItem(key, label, "UNKNOWN", None,
+                f"Could not inspect binary dependencies: {exc}")
+        if result.returncode != 0:
+            return CompatibilityItem(key, label, "UNKNOWN", None,
+                f"Binary dependency inspector failed: {(result.stderr or result.stdout).strip()}")
+        if sys.platform == "darwin":
+            dependencies = [
+                line.strip().split(" (compatibility version", 1)[0]
+                for line in result.stdout.splitlines()[1:] if line.strip()
+            ]
+        elif os.name == "nt":
+            dependencies = re.findall(r"(?im)^\\s*DLL Name:\\s*([^\\s]+)", result.stdout)
+        else:
+            dependencies = re.findall(r"Shared library:\\s*\\[([^]]+)\\]", result.stdout)
+        ignored = set(check.get("ignore", []))
+        dependencies = sorted({name for name in dependencies if name not in ignored})
+        unresolved = []
+        for name in dependencies:
+            candidate = Path(name)
+            if candidate.is_absolute() and candidate.exists():
+                continue
+            if name.startswith("@loader_path/"):
+                if (binary.parent / name.partition("/")[2]).exists():
+                    continue
+            library_name = candidate.name
+            if (shutil.which(library_name) or ctypes.util.find_library(library_name)
+                    or ctypes.util.find_library(name)):
+                continue
+            unresolved.append(name)
+        if unresolved:
+            return CompatibilityItem(key, label, "INCOMPATIBLE", str(len(dependencies)),
+                "Unresolved linked libraries: " + ", ".join(unresolved))
+        return CompatibilityItem(key, label, "COMPATIBLE", str(len(dependencies)),
+            f"All {len(dependencies)} discovered linked libraries are resolvable.")
     if kind == "environment":
         value = os.environ.get(check["variable"])
         if value is None:
