@@ -9,11 +9,23 @@
 - [x] Limited Windows/Chocolatey fallback for Ngspice and KiCad.
 - [x] Explicit refusal for unmapped Chocolatey packages (GHDL and Verilator).
 - [x] Custom executable paths and safeguards.
+- [x] Exact package-version install support for APT and Chocolatey; MSYS2 exact pin via verified local archive; explicit unsupported result for Homebrew.
+- [x] eSim root and user-defined environment configuration with Bash/zsh/PowerShell export generation.
+- [x] Profile-driven file/directory, command, environment-variable, Python-module, and shared-library checks.
 - [x] Dependency doctor and health report.
 - [x] CI matrix configured for macOS, Ubuntu and Windows, Python 3.10–3.12.
-- [ ] Validate live package operations on Windows from MSYS2 UCRT64.
+- [ ] Confirm the new Windows MSYS2 UCRT64 live integration workflow passes (real package setup plus manager-driven reinstall).
+- [ ] Validate live package operations on a developer-owned Windows/MSYS2 UCRT64 host.
 - [ ] Run final local regression tests and dependency check after pulling latest main.
 - [ ] Record demo and capture terminal evidence.
+
+## Implemented additions
+
+- `esim-manager install TOOL --version VERSION` uses exact selectors on APT and Chocolatey; MSYS2 requires a matching local package archive. Homebrew refuses generic pins rather than silently installing latest.
+- `esim-manager config set esim-root DIRECTORY` and `config set env NAME VALUE` store the eSim root and explicit integration variables.
+- `esim-manager env shell --shell bash|zsh|powershell` prints shell-safe exports for the parent shell to evaluate.
+- Compatibility JSON profiles may declare file, directory, command, environment, Python module and shared-library checks.
+- CI now includes a live MSYS2 UCRT64 integration job on a disposable Windows runner; mark it complete only after the workflow is green.
 
 ## Accurate scope statements
 
@@ -28,8 +40,8 @@
 
 Repository: https://github.com/pradeep14012004/esim-intellimanager
 
-- [ ] Set repository visibility to Private in GitHub Settings → General → Danger Zone.
-- [ ] Verify `Eyantra698Sumanto` retains read access after the privacy change.
+- [x] Repository visibility is Private.
+- [ ] Invite `Eyantra698Sumanto` as a collaborator with at least Read access (current permission check previously returned none).
 - [ ] Verify latest main branch and successful cross-platform CI.
 - [ ] Record the 5–10 minute demo.
 - [ ] Email repository URL and report to contact-esim@fossee.in.
