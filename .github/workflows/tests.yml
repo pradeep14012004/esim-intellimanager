@@ -93,8 +93,11 @@ jobs:
           test "$MSYSTEM" = "UCRT64"
           python --version
           python -m pip install -e ".[test]"
-          esim-manager system-info
-          esim-manager doctor
+          echo "MSYS2 EDA executable inventory:"
+          for tool in ngspice ngspice_con verilator verilator_bin; do
+            command -v "$tool" || true
+          done
+          pacman -Ql mingw-w64-ucrt-x86_64-ngspice mingw-w64-ucrt-x86_64-verilator | grep -E '/(ngspice(_con)?\.exe|verilator(_bin)?(\.exe)?)
           python -m pip check
       - name: Exercise a real manager-driven install
         run: |
@@ -109,5 +112,25 @@ jobs:
           kicad-cli version
           ghdl --version
           verilator --version
+      - name: Run project unit tests in the UCRT64 Python environment
+        run: pytest -v
+ || true
+          esim-manager system-info
+          esim-manager doctor
+          python -m pip check
+      - name: Exercise a real manager-driven install
+        run: |
+          pacman -Rns --noconfirm mingw-w64-ucrt-x86_64-verilator
+          esim-manager install verilator
+          pacman -Q mingw-w64-ucrt-x86_64-verilator
+          esim-manager list
+          esim-manager check-update ngspice
+      - name: Run EDA executable smoke checks
+        run: |
+          ngspice_con -v
+          kicad-cli version
+          ghdl --version
+          verilator --version
+          verilator_bin.exe --version
       - name: Run project unit tests in the UCRT64 Python environment
         run: pytest -v

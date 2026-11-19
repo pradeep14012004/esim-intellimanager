@@ -301,7 +301,6 @@ def test_binary_dependency_check_reports_unresolved_shared_libraries(tmp_path, m
     binary = tmp_path / "ngspice"
     binary.write_bytes(b"test binary")
     monkeypatch.setattr(compatibility.sys, "platform", "linux")
-    monkeypatch.setattr(compatibility.os, "name", "posix")
     monkeypatch.setattr(compatibility.shutil, "which",
         lambda name: "/usr/bin/readelf" if name == "readelf" else None)
     monkeypatch.setattr(compatibility.subprocess, "run", lambda *args, **kwargs:
@@ -331,7 +330,6 @@ def test_binary_dependency_check_passes_when_all_libraries_resolve(tmp_path, mon
     binary = tmp_path / "ngspice"
     binary.write_bytes(b"test binary")
     monkeypatch.setattr(compatibility.sys, "platform", "linux")
-    monkeypatch.setattr(compatibility.os, "name", "posix")
     monkeypatch.setattr(compatibility.shutil, "which",
         lambda name: "/usr/bin/readelf" if name == "readelf" else None)
     monkeypatch.setattr(compatibility.subprocess, "run", lambda *args, **kwargs:

@@ -194,6 +194,23 @@ def test_resolve_executable_uses_homebrew_prefix_without_path(
     assert resolved == str(executable.resolve())
 
 
+def test_windows_uses_native_ngspice_and_verilator_executables(monkeypatch):
+    from esim_intellimanager import manager as manager_module
+
+    calls = []
+    monkeypatch.setattr(manager_module.sys, "platform", "win32")
+    monkeypatch.setattr(
+        manager_module,
+        "find_executable",
+        lambda names: calls.append(tuple(names)) or names[0],
+    )
+
+    assert ToolManager._resolve_executable("ngspice") == "ngspice_con"
+    assert calls[-1] == ("ngspice_con", "ngspice")
+    assert ToolManager._resolve_executable("verilator") == "verilator_bin"
+    assert calls[-1] == ("verilator_bin", "verilator")
+
+
 def test_custom_executable_path_has_priority(monkeypatch, tmp_path):
     executable = tmp_path / "custom-ngspice"
     executable.write_text("#!/bin/sh\necho ngspice-47\n", encoding="utf-8")

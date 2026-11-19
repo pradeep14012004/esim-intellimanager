@@ -6,7 +6,7 @@ TOOLS: dict[str, ToolSpec] = {
         key="ngspice", display_name="Ngspice", brew_formula="ngspice",
         apt_package="ngspice", chocolatey_package="ngspice",
         msys2_package="mingw-w64-ucrt-x86_64-ngspice",
-        version_args=("--version",), category="Analog simulation",
+        version_args=("-v",), category="Analog simulation",
         description="SPICE circuit simulator. Verify eSim-specific code models separately.",
     ),
     "kicad": ToolSpec(

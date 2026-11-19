@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 from .backends.discovery import find_executable
@@ -80,9 +81,12 @@ class ToolManager:
             if located_custom:
                 return located_custom
 
+        windows = sys.platform == "win32"
         binary_names = {
-            "ngspice": ("ngspice",), "kicad": ("kicad-cli", "kicad"),
-            "ghdl": ("ghdl",), "verilator": ("verilator",),
+            "ngspice": ("ngspice_con", "ngspice") if windows else ("ngspice",),
+            "kicad": ("kicad-cli", "kicad"),
+            "ghdl": ("ghdl",),
+            "verilator": ("verilator_bin", "verilator") if windows else ("verilator",),
         }
         spec = get_tool(key)
         return find_executable(binary_names.get(key, (spec.brew_formula, key)))

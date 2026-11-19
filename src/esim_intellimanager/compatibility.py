@@ -324,7 +324,7 @@ def _evaluate_dependency_check(manager, check: dict[str, Any], index: int) -> Co
         if sys.platform == "darwin":
             inspector = shutil.which("otool")
             args = [inspector, "-L", str(binary)] if inspector else None
-        elif os.name == "nt":
+        elif sys.platform == "win32":
             inspector = shutil.which("objdump")
             args = [inspector, "-p", str(binary)] if inspector else None
         else:
@@ -347,7 +347,7 @@ def _evaluate_dependency_check(manager, check: dict[str, Any], index: int) -> Co
                 line.strip().split(" (compatibility version", 1)[0]
                 for line in result.stdout.splitlines()[1:] if line.strip()
             ]
-        elif os.name == "nt":
+        elif sys.platform == "win32":
             dependencies = re.findall(r"(?im)^\s*DLL Name:\s*([^\s]+)", result.stdout)
         else:
             dependencies = re.findall(r"Shared library:\s*\[([^]]+)\]", result.stdout)

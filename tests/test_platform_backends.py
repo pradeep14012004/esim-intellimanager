@@ -168,5 +168,6 @@ def test_homebrew_refuses_exact_version_instead_of_installing_latest():
     )
     result = backend.install_version("ngspice", "47")
     assert result.returncode != 0
-    assert "cannot guarantee an exact version" in result.stderr.lower()
+    assert "requires --archive" in result.stderr.lower()
+    assert "reviewed local .rb formula" in result.stderr.lower()
     assert not calls
