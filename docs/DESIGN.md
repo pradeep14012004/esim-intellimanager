@@ -38,7 +38,7 @@ For complete Windows package management, run IntelliManager from the MSYS2 UCRT6
 - ConfigManager: user settings, custom paths, eSim root and user-defined environment variables.
 - Environment exporter: emits shell-safe ESIM_HOME, configured variables and existing tool/eSim path entries for Bash/zsh or PowerShell. It prints commands for the parent shell to evaluate; it does not claim a child process can mutate its parent.
 - CLI: system information, list, doctor, health, compatibility preflight, package actions, config and logs.
-- Compatibility preflight: validates JSON profiles, reuses executable/version probes, applies optional numeric dotted-version bounds, and evaluates declared integration checks for files, directories, commands, environment variables, Python modules and shared libraries. It reports COMPATIBLE/INCOMPATIBLE/UNKNOWN without mutating the host.
+- Compatibility preflight: validates JSON profiles, reuses executable/version probes, applies optional numeric dotted-version bounds, and evaluates declared integration checks for files, directories, commands, environment variables, Python modules, shared libraries and linked-library tables for selected binaries. It reports COMPATIBLE/INCOMPATIBLE/UNKNOWN without mutating the host.
 
 ## 5. Windows backend selection
 
