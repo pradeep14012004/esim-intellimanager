@@ -56,7 +56,7 @@ The implementation addresses the eSim Automated Tool Manager requirements as fol
 | Update and upgrade management | Checks installed/latest package-manager version metadata where available and runs the selected backend's upgrade operation. |
 | Compatibility checks | Runs profile-based required-tool and optional numeric version-bound preflight checks. This is not full eSim workflow certification. |
 | Configuration management | Maintains per-user JSON settings, package-manager preference values, and custom executable paths; supports show, set, and reset commands. |
-| Dependency checker / diagnostics | Discovers registered tools and probes versions; compatibility profiles can additionally check plugin files/directories, commands, environment variables, Python modules, and shared libraries. |
+| Dependency checker / diagnostics | Discovers registered tools and probes versions; compatibility profiles can additionally check plugin files/directories, commands, environment variables, Python modules, shared libraries, and unresolved linked libraries of a selected binary. |
 | CLI and logging interface | Provides command-line operations for inventory, diagnostics, package lifecycle, compatibility profiles, configuration, system details, and recent logs; writes console and persistent file logs. |
 | Cross-platform operation | Provides macOS/Homebrew, Debian/Ubuntu APT, Windows/MSYS2 UCRT64, and limited Windows/Chocolatey backends with the platform coverage described below. |
 
