@@ -1,0 +1,6 @@
+{
+  "profile_name": "eSim prototype baseline",
+  "description": "Checks that the four registered EDA tools are discoverable and their versions can be read. No unverified eSim release-specific version bounds are asserted.",
+  "required_tools": ["ngspice", "kicad", "ghdl", "verilator"],
+  "version_constraints": {}
+}
