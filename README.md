@@ -8,7 +8,7 @@
 
 **eSim IntelliManager** is a modular Python command-line application for discovering, installing, updating, upgrading, and removing the external Electronic Design Automation (EDA) tools commonly used alongside eSim. It provides platform-specific package-manager backends, executable/version diagnostics, persistent configuration and logs, and profile-based compatibility preflight checks.
 
-> **Project status:** Alpha / prototype, version **0.1.0**, published on both [production PyPI](https://pypi.org/project/esim-intellimanager/0.1.0/) and [TestPyPI](https://test.pypi.org/project/esim-intellimanager/0.1.0/). The TestPyPI wheel was installed and smoke-tested from a clean virtual environment; the production upload of the wheel and source distribution was accepted by PyPI.
+> **Project status:** Alpha / prototype. Install the latest production release from [PyPI](https://pypi.org/project/esim-intellimanager/) with `python -m pip install esim-intellimanager`. Version `0.1.0` was independently installed from production PyPI in a clean Python 3.11 virtual environment on macOS Apple Silicon. See [release verification](#production-release-verification) for the checks performed.
 
 > **Important scope boundary:** IntelliManager manages and checks registered external tools. A successful tool detection, a 100% health/readiness result, or a `COMPATIBLE` preflight result does **not** certify the complete eSim application, plugins, code models, co-simulation, or any particular project workflow.
 
@@ -99,17 +99,17 @@ The project declares **no runtime Python package dependencies**. The CI matrix c
 
 ## Installation
 
-### Install from production PyPI (version 0.1.0)
+### Install from production PyPI
 
-The `0.1.0` wheel and source distribution have been uploaded to production PyPI.
+Install the latest published version:
 
 ```bash
-python -m pip install esim-intellimanager==0.1.0
+python -m pip install --upgrade esim-intellimanager
 esim-manager --version
 esim-manager profiles
 ```
 
-[View eSim IntelliManager 0.1.0 on production PyPI](https://pypi.org/project/esim-intellimanager/0.1.0/).
+For reproducible environments, pin an exact version listed on the [production PyPI release history](https://pypi.org/project/esim-intellimanager/#history).
 
 ### Install the TestPyPI build (version 0.1.0)
 
@@ -142,7 +142,7 @@ The `--no-deps` option is appropriate because the package currently has no runti
 - [TestPyPI account registration](https://test.pypi.org/account/register/)
 - [TestPyPI API token management](https://test.pypi.org/manage/account/#api-tokens)
 
-**Production PyPI:** The production project is published. For a fresh installation, use `python -m pip install esim-intellimanager` (or pin `==0.1.0` as shown above).
+**Production PyPI:** The production project is published. For a fresh installation, use `python -m pip install esim-intellimanager`. To reproduce a specific environment, pin a version shown in the PyPI release history.
 
 ### Install from the GitHub source repository
 
@@ -449,7 +449,7 @@ The package metadata is defined in `pyproject.toml`:
 - Distribution name: `esim-intellimanager`
 - Import package: `esim_intellimanager`
 - CLI executable: `esim-manager`
-- Current project version: `0.1.0`
+- Current project version: `0.1.1`
 - Python requirement: `>=3.10`
 - Runtime dependencies: none
 - Optional test dependency: `pytest>=8.0`
@@ -457,13 +457,14 @@ The package metadata is defined in `pyproject.toml`:
 
 The wheel includes the bundled JSON profile data. The project builds both a wheel (`.whl`) and source distribution (`.tar.gz`).
 
-### Current 0.1.0 release state
+### Production release verification
 
-- [GitHub source release v0.1.0](https://github.com/pradeep14012004/esim-intellimanager/releases/tag/v0.1.0) — marked as a pre-release.
-- [Production PyPI distribution 0.1.0](https://pypi.org/project/esim-intellimanager/0.1.0/) — wheel and source distribution upload accepted by production PyPI.
-- [TestPyPI distribution 0.1.0](https://test.pypi.org/project/esim-intellimanager/0.1.0/) — wheel and source distribution uploaded and tested separately.
-- The TestPyPI wheel was installed into a clean virtual environment; `esim-manager --version` and `esim-manager profiles` were verified. The maintainer's local `esim-manager doctor` check also reported all four registered tools fully verified.
-- Production PyPI installation should also be smoke-tested in a fresh virtual environment after upload.
+- [Production PyPI distribution 0.1.0](https://pypi.org/project/esim-intellimanager/0.1.0/) — the wheel and source distribution were accepted by PyPI and the wheel was independently installed in a clean Python 3.11 virtual environment on macOS Apple Silicon.
+- [TestPyPI distribution 0.1.0](https://test.pypi.org/project/esim-intellimanager/0.1.0/) — the wheel and source distribution were uploaded and the wheel was installed in a separate clean environment.
+- Package checks passed: CLI version and profile listing, system information, all four tool detections, `doctor`, `health`, the `esim-prototype` compatibility preflight, configuration persistence, and `python -m pip check`.
+- Live host-tool checks: Ngspice 47 ran a DC voltage-divider operating-point test and returned 5.000 V; Verilator 5.054 completed `--lint-only --Wall` on a small SystemVerilog module; KiCad CLI 10.0.8 returned its version.
+- GHDL 6.0.0 is exposed through a Docker wrapper (`ghdl/ghdl:6.0.0-llvm-ubuntu-24.04`). The wrapper's version query passed. A VHDL compile-and-simulate test remains separate and is not claimed as complete.
+- The `esim-prototype` profile verifies executable discovery and version parsing only; it is not full eSim integration certification.
 
 ### Build distributions locally
 
