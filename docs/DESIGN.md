@@ -83,7 +83,7 @@ The `compat` command reads the built-in baseline profile or a user-supplied JSON
 
 ## 11. Exact-version install behavior
 
-The CLI accepts an exact pin with `esim-manager install TOOL --version VERSION`. APT and Chocolatey use their native exact-version selectors. MSYS2 requires `--archive` and checks that the local package archive filename matches the requested package and version before invoking pacman -U. After the operation, IntelliManager compares the package-manager installed version to the pin and also confirms that the executable can be launched and reports a version. Homebrew's general formula/cask model cannot guarantee arbitrary historical pins, so the backend returns an explicit unsupported result. A request is never silently downgraded to "install latest".
+The CLI accepts an exact pin with `esim-manager install TOOL --version VERSION`. APT and Chocolatey use their native exact-version selectors. MSYS2 requires `--archive` and checks that the local package archive filename matches the requested package and version before invoking pacman -U. After the operation, IntelliManager compares the package-manager installed version to the pin and also confirms that the executable can be launched and reports a version. Homebrew formulae accept a reviewed local `.rb` Formula file with a matching formula name/version; Homebrew casks (including KiCad) are explicitly unsupported for generic exact-version installation. A request is never silently downgraded to "install latest".
 
 ## 12. Environment configuration
 
