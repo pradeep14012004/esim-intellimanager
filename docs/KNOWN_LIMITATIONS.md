@@ -55,6 +55,7 @@
 - APT and Chocolatey expose native exact package-version selectors and are supported by the pinned install command.
 - MSYS2 exact pins require the matching local package archive and verify the installed package-manager version after pacman -U.
 - Homebrew formula exact pins require a reviewed local `.rb` Formula file matching the package/version. Homebrew casks (including KiCad) remain unsupported for generic exact-version installation and are explicitly refused.
+- `binary_dependencies` requires a native inspector (`otool`, `readelf`, or `objdump`) and reads declared dynamic-library dependencies; it does not verify ABI compatibility or dynamically loaded plugins.
 - Custom executable paths are externally managed and cannot be pinned through a package-manager backend.
 - Package-manager version strings may differ from executable version banners (for example, distribution release suffixes). The manager verifies the package-manager pin exactly and separately confirms executable launch/version parsing.
 
