@@ -194,6 +194,23 @@ def test_resolve_executable_uses_homebrew_prefix_without_path(
     assert resolved == str(executable.resolve())
 
 
+def test_windows_uses_native_ngspice_and_verilator_executables(monkeypatch):
+    from esim_intellimanager import manager as manager_module
+
+    calls = []
+    monkeypatch.setattr(manager_module.sys, "platform", "win32")
+    monkeypatch.setattr(
+        manager_module,
+        "find_executable",
+        lambda names: calls.append(tuple(names)) or names[0],
+    )
+
+    assert ToolManager._resolve_executable("ngspice") == "ngspice_con"
+    assert calls[-1] == ("ngspice_con", "ngspice")
+    assert ToolManager._resolve_executable("verilator") == "verilator_bin"
+    assert calls[-1] == ("verilator_bin", "verilator")
+
+
 def test_custom_executable_path_has_priority(monkeypatch, tmp_path):
     executable = tmp_path / "custom-ngspice"
     executable.write_text("#!/bin/sh\necho ngspice-47\n", encoding="utf-8")
@@ -232,11 +249,19 @@ def test_custom_path_update_is_reported_as_externally_managed(tmp_path, monkeypa
     assert backend.commands == []
 
 
-def test_custom_path_install_upgrade_uninstall_do_not_call_package_backend(tmp_path):
+def test_custom_path_install_upgrade_uninstall_do_not_call_package_backend(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
     config = ConfigManager(tmp_path / "cfg.json")
     config.data["custom_paths"] = {"ghdl": str(tmp_path / "ghdl-docker")}
     backend = FakeBackend()
     manager = ToolManager(backend, logging.getLogger("test"), config)
+    # The host may already have a package-managed GHDL executable. An explicit
+    # custom path must still prevent this manager from modifying that package.
+    monkeypatch.setattr(
+        manager, "status",
+        lambda key: SimpleNamespace(installed=True, version="6.0.0", error=None),
+    )
     assert manager.install("ghdl") is False
     assert manager.upgrade("ghdl") is False
     assert manager.uninstall("ghdl") is False
@@ -292,3 +317,39 @@ def test_version_probe_permission_error_has_clear_error(tmp_path, monkeypatch):
     status = manager.status("ngspice")
     assert status.installed is True
     assert status.error == "Permission denied while running the version command"
+
+
+def test_install_version_verifies_package_pin_and_executable(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    backend = FakeBackend()
+    config = ConfigManager(tmp_path / "config.json")
+    manager = ToolManager(backend, logging.getLogger("test"), config)
+    backend.install_version = lambda package, version, archive=None: (
+        backend.commands.append(("install-version", package, version)) or
+        setattr(backend, "installed", version) or CommandResult(0, "ok")
+    )
+    monkeypatch.setattr(manager, "status", lambda key: SimpleNamespace(
+        installed=True, version="47", error=None
+    ))
+    assert manager.install_version("ngspice", "47") is True
+    assert backend.commands == [("install-version", "ngspice", "47")]
+
+
+def test_install_version_fails_when_package_manager_reports_different_pin(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    backend = FakeBackend()
+    backend.install_version = lambda package, version, archive=None: CommandResult(0, "ok")
+    manager = ToolManager(backend, logging.getLogger("test"), ConfigManager(tmp_path / "config.json"))
+    monkeypatch.setattr(manager, "status", lambda key: SimpleNamespace(
+        installed=True, version="46", error=None
+    ))
+    assert manager.install_version("ngspice", "47") is False
+
+
+def test_install_version_refuses_custom_paths(tmp_path):
+    config = ConfigManager(tmp_path / "config.json")
+    config.data["custom_paths"] = {"ngspice": "/tmp/custom-ngspice"}
+    backend = FakeBackend()
+    backend.install_version = lambda *args, **kwargs: CommandResult(0, "ok")
+    manager = ToolManager(backend, logging.getLogger("test"), config)
+    assert manager.install_version("ngspice", "47") is False

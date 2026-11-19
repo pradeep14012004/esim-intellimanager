@@ -206,3 +206,143 @@ def test_unknown_bundled_profile_lists_available_names():
     with pytest.raises(ValueError, match="Unknown bundled compatibility profile") as exc:
         load_profile("bundled:missing-profile")
     assert "esim-prototype" in str(exc.value)
+
+
+
+def test_profile_dependency_checks_find_files_commands_modules_and_env(tmp_path, monkeypatch):
+    import os
+    from types import SimpleNamespace
+
+    root = tmp_path / "eSim"
+    (root / "nghdl" / "src").mkdir(parents=True)
+    (root / "nghdl" / "src" / "ghdl.cm").write_text("stub", encoding="utf-8")
+    monkeypatch.setenv("ESIM_TEST_MODE", "enabled")
+    profile = {
+        "profile_name": "integration checks",
+        "required_tools": ["ngspice"],
+        "dependency_checks": [
+            {"kind": "directory", "name": "NGHDL source", "path": "nghdl/src"},
+            {"kind": "file", "name": "GHDL code model", "path": "nghdl/src/ghdl.cm"},
+            {"kind": "command", "name": "Python command", "command": "python"},
+            {"kind": "environment", "name": "Test mode", "variable": "ESIM_TEST_MODE", "expected": "enabled"},
+            {"kind": "python_module", "name": "JSON module", "module": "json"}
+        ],
+    }
+    manager = FakeManager({"ngspice": state("ngspice", version="47")})
+    manager.config = SimpleNamespace(data={"esim_root": str(root)})
+    report = evaluate_compatibility(manager, profile)
+    assert report.status == "COMPATIBLE"
+    assert len(report.dependency_items) == 5
+    assert all(item.status == "COMPATIBLE" for item in report.dependency_items)
+
+
+def test_esim_relative_dependency_without_root_is_unknown():
+    from types import SimpleNamespace
+    profile = {
+        "profile_name": "root required",
+        "required_tools": ["ngspice"],
+        "dependency_checks": [{"kind": "directory", "name": "NGHDL", "path": "nghdl"}],
+    }
+    manager = FakeManager({"ngspice": state("ngspice", version="47")})
+    manager.config = SimpleNamespace(data={})
+    report = evaluate_compatibility(manager, profile)
+    assert report.status == "UNKNOWN"
+    assert report.dependency_items[0].status == "UNKNOWN"
+
+
+def test_dependency_check_fails_when_required_file_is_missing(tmp_path):
+    from types import SimpleNamespace
+    profile = {
+        "profile_name": "missing plugin",
+        "required_tools": ["ngspice"],
+        "dependency_checks": [{"kind": "file", "name": "NGHDL code model", "path": "missing.cm"}],
+    }
+    manager = FakeManager({"ngspice": state("ngspice", version="47")})
+    manager.config = SimpleNamespace(data={"esim_root": str(tmp_path)})
+    report = evaluate_compatibility(manager, profile)
+    assert report.status == "INCOMPATIBLE"
+    assert report.dependency_items[0].status == "INCOMPATIBLE"
+
+
+def test_invalid_dependency_check_schema_is_rejected():
+    with pytest.raises(ValueError, match="dependency_checks"):
+        validate_profile({
+            "required_tools": ["ngspice"],
+            "dependency_checks": [{"kind": "unknown", "name": "bad"}],
+        })
+
+
+
+def test_shared_library_dependency_uses_platform_lookup(monkeypatch):
+    from types import SimpleNamespace
+    monkeypatch.setattr(
+        "esim_intellimanager.compatibility.ctypes.util.find_library",
+        lambda name: "libngspice.so.0" if name == "ngspice" else None,
+    )
+    profile = {
+        "profile_name": "library check",
+        "required_tools": ["ngspice"],
+        "dependency_checks": [
+            {"kind": "shared_library", "name": "Ngspice shared library", "library": "ngspice"}
+        ],
+    }
+    manager = FakeManager({"ngspice": state("ngspice", version="47")})
+    manager.config = SimpleNamespace(data={})
+    report = evaluate_compatibility(manager, profile)
+    assert report.status == "COMPATIBLE"
+    assert report.dependency_items[0].installed_version == "libngspice.so.0"
+
+
+
+def test_binary_dependency_check_reports_unresolved_shared_libraries(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    import esim_intellimanager.compatibility as compatibility
+
+    binary = tmp_path / "ngspice"
+    binary.write_bytes(b"test binary")
+    monkeypatch.setattr(compatibility.sys, "platform", "linux")
+    monkeypatch.setattr(compatibility.shutil, "which",
+        lambda name: "/usr/bin/readelf" if name == "readelf" else None)
+    monkeypatch.setattr(compatibility.subprocess, "run", lambda *args, **kwargs:
+        SimpleNamespace(returncode=0, stdout=(
+            " 0x00000001 (NEEDED) Shared library: [libc.so.6]\\n"
+            " 0x00000001 (NEEDED) Shared library: [libmissing-esim.so.1]\\n"
+        ), stderr=""))
+    monkeypatch.setattr(compatibility.ctypes.util, "find_library",
+        lambda name: "libc.so.6" if name == "c" else None)
+    manager = FakeManager({"ngspice": state("ngspice", version="47")})
+    manager.config = SimpleNamespace(data={})
+    report = evaluate_compatibility(manager, {
+        "profile_name": "binary dependencies",
+        "required_tools": ["ngspice"],
+        "dependency_checks": [
+            {"kind": "binary_dependencies", "name": "Ngspice linked libraries", "path": str(binary)}
+        ],
+    })
+    assert report.status == "INCOMPATIBLE"
+    assert "libmissing-esim.so.1" in report.dependency_items[0].message
+
+
+def test_binary_dependency_check_passes_when_all_libraries_resolve(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    import esim_intellimanager.compatibility as compatibility
+
+    binary = tmp_path / "ngspice"
+    binary.write_bytes(b"test binary")
+    monkeypatch.setattr(compatibility.sys, "platform", "linux")
+    monkeypatch.setattr(compatibility.shutil, "which",
+        lambda name: "/usr/bin/readelf" if name == "readelf" else None)
+    monkeypatch.setattr(compatibility.subprocess, "run", lambda *args, **kwargs:
+        SimpleNamespace(returncode=0, stdout="Shared library: [libc.so.6]\\n", stderr=""))
+    monkeypatch.setattr(compatibility.ctypes.util, "find_library", lambda name: name)
+    manager = FakeManager({"ngspice": state("ngspice", version="47")})
+    manager.config = SimpleNamespace(data={})
+    report = evaluate_compatibility(manager, {
+        "profile_name": "binary dependencies",
+        "required_tools": ["ngspice"],
+        "dependency_checks": [
+            {"kind": "binary_dependencies", "name": "Ngspice linked libraries", "path": str(binary)}
+        ],
+    })
+    assert report.status == "COMPATIBLE"
+    assert "All 1 discovered linked libraries are resolvable" in report.dependency_items[0].message

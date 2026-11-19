@@ -13,6 +13,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "preferred_tools": ["ngspice", "kicad", "ghdl", "verilator"],
     "custom_paths": {},
     "auto_update": False,
+    "esim_root": None,
+    "environment": {},
 }
 
 

@@ -20,7 +20,7 @@ def test_compat_command_reports_compatible_profile(monkeypatch, capsys):
     output = capsys.readouterr().out
     assert "EDA Compatibility Preflight" in output
     assert "Overall compatibility: COMPATIBLE" in output
-    assert "not certification" in output
+    assert "does not certify" in output
 
 
 def test_compat_command_returns_nonzero_for_missing_tool(monkeypatch, capsys):

@@ -24,6 +24,12 @@ class ChocolateyBackend(PackageManagerBackend):
     def install(self, package: str) -> CommandResult:
         return self.runner([self.choco_path, "install", package, "-y", "--no-progress"], timeout=1800)
 
+    def install_version(self, package: str, version: str, archive: str | None = None) -> CommandResult:
+        if not version or version.startswith("-") or any(ch.isspace() for ch in version):
+            return CommandResult(2, "", "Invalid Chocolatey version pin")
+        return self.runner([self.choco_path, "install", package, f"--version={version}", "-y", "--no-progress", "--allow-downgrade"], timeout=1800)
+
+
     def upgrade(self, package: str) -> CommandResult:
         return self.runner([self.choco_path, "upgrade", package, "-y", "--no-progress"], timeout=1800)
 

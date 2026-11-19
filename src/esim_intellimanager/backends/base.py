@@ -38,6 +38,23 @@ class PackageManagerBackend(ABC):
         """Resolve a tool registry entry to this backend package identifier."""
         return spec.brew_formula
 
+    def install_version(
+        self, package: str, version: str, archive: str | None = None
+    ) -> CommandResult:
+        """Install an exact package version when this backend can guarantee it.
+
+        Backends must override this method rather than silently installing the
+        latest version when an exact pin was requested.
+        """
+        return CommandResult(
+            2, "",
+            f"{self.name} does not support exact-version installation for {package!r}",
+        )
+
+    def verify_installed_version(self, package: str, version: str) -> bool:
+        """Return True only when package-manager metadata matches the exact pin."""
+        return self.installed_version(package) == version
+
     @abstractmethod
     def is_available(self) -> bool: ...
 

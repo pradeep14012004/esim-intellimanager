@@ -36,6 +36,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     install = sub.add_parser("install", help="Install a supported tool")
     install.add_argument("tool", choices=sorted(TOOLS))
+    install.add_argument("--version", help="Install and verify an exact package-manager version")
+    install.add_argument("--archive", help="Local package archive (required for exact-version MSYS2 installs)")
     check = sub.add_parser("check-update", help="Check for available updates")
     check.add_argument("tool", choices=sorted(TOOLS))
     upgrade = sub.add_parser("upgrade", help="Upgrade a supported tool")
@@ -47,9 +49,14 @@ def build_parser() -> argparse.ArgumentParser:
     config_sub = config.add_subparsers(dest="config_action")
     config_sub.add_parser("show", help="Display current configuration")
     set_parser = config_sub.add_parser("set", help="Change a configuration value")
-    set_parser.add_argument("key", choices=["auto-update", "package-manager", "custom-path"])
+    set_parser.add_argument("key", choices=["auto-update", "package-manager", "custom-path", "esim-root", "env"])
     set_parser.add_argument("values", nargs="+")
     config_sub.add_parser("reset", help="Restore default configuration")
+
+    env = sub.add_parser("env", help="Generate shell exports for the configured eSim environment")
+    env_sub = env.add_subparsers(dest="env_action", required=True)
+    shell = env_sub.add_parser("shell", help="Print exports to evaluate in the current shell")
+    shell.add_argument("--shell", choices=["bash", "zsh", "powershell"], default="bash")
     return parser
 
 
@@ -94,6 +101,28 @@ def handle_config(args, config: ConfigManager) -> int:
                 print(f"Unknown tool: {tool}", file=sys.stderr)
                 return 2
             config.data.setdefault("custom_paths", {})[tool] = str(Path(executable_path).expanduser())
+        elif key == "esim-root":
+            if len(values) != 1:
+                print("Use: config set esim-root DIRECTORY", file=sys.stderr)
+                return 2
+            root = Path(values[0]).expanduser()
+            if not root.is_dir():
+                print(f"eSim root is not an existing directory: {root}", file=sys.stderr)
+                return 2
+            config.data["esim_root"] = str(root.resolve())
+        elif key == "env":
+            from .environment import validate_environment_name
+            if len(values) != 2:
+                print("Use: config set env VARIABLE VALUE", file=sys.stderr)
+                return 2
+            name, value = values
+            if not validate_environment_name(name):
+                print(f"Invalid or reserved environment variable name: {name}", file=sys.stderr)
+                return 2
+            if any(ch in value for ch in ("\n", "\r", "\0")):
+                print("Environment variable value contains an invalid control character", file=sys.stderr)
+                return 2
+            config.data.setdefault("environment", {})[name] = value
         config.save()
         print(f"Updated configuration: {key}")
         print(f"Saved to: {config.path}")
@@ -211,6 +240,12 @@ def main(argv: list[str] | None = None) -> int:
         for item in report.items:
             print(f"[{item.status}] {item.display_name}: {item.installed_version or 'not detected'}")
             print(f"       {item.message}")
+        if report.dependency_items:
+            print("\nIntegration dependency checks")
+            print("-----------------------------")
+            for item in report.dependency_items:
+                print(f"[{item.status}] {item.display_name}")
+                print(f"       {item.message}")
         print(f"\nOverall compatibility: {report.status}")
         print(f"Scope: {report.scope_note}")
         return 0 if report.status == "COMPATIBLE" else 1
@@ -219,6 +254,14 @@ def main(argv: list[str] | None = None) -> int:
             return handle_config(args, ConfigManager())
         except (ValueError, OSError) as exc:
             print(f"Configuration error: {exc}", file=sys.stderr)
+            return 1
+    if args.command == "env":
+        from .environment import render_environment
+        try:
+            print(render_environment(ConfigManager().data, args.shell))
+            return 0
+        except (ValueError, OSError) as exc:
+            print(f"Environment configuration error: {exc}", file=sys.stderr)
             return 1
 
     try:
@@ -259,6 +302,11 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "install":
+        if args.archive and not args.version:
+            print("--archive requires --version", file=sys.stderr)
+            return 2
+        if args.version:
+            return 0 if manager.install_version(args.tool, args.version, args.archive) else 1
         return 0 if manager.install(args.tool) else 1
     if args.command == "check-update":
         update = manager.check_update(args.tool)

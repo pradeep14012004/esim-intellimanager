@@ -27,6 +27,12 @@ class AptBackend(PackageManagerBackend):
     def install(self, package: str) -> CommandResult:
         return self.runner(["sudo", self.apt_get_path, "install", "-y", package], timeout=1800)
 
+    def install_version(self, package: str, version: str, archive: str | None = None) -> CommandResult:
+        if not version or version.startswith("-") or any(ch.isspace() for ch in version):
+            return CommandResult(2, "", "Invalid APT version pin")
+        return self.runner(["sudo", self.apt_get_path, "install", "-y", "--allow-downgrades", f"{package}={version}"], timeout=1800)
+
+
     def upgrade(self, package: str) -> CommandResult:
         return self.runner(["sudo", self.apt_get_path, "install", "--only-upgrade", "-y", package], timeout=1800)
 
