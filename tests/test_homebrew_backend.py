@@ -85,3 +85,51 @@ def test_kicad_cask_upgrade_and_uninstall_use_cask_flags():
         ["/opt/homebrew/bin/brew", "upgrade", "--cask", "kicad"],
         ["/opt/homebrew/bin/brew", "uninstall", "--cask", "kicad"],
     ]
+
+
+
+
+def test_homebrew_exact_version_formula_uses_reviewed_local_formula(tmp_path):
+    from esim_intellimanager.backends.base import CommandResult
+    from esim_intellimanager.backends.homebrew import HomebrewBackend
+
+    formula = tmp_path / "ngspice.rb"
+    formula.write_text('class Ngspice < Formula; version "47"; end\n', encoding="utf-8")
+    calls = []
+    backend = HomebrewBackend(
+        brew_path="brew",
+        runner=lambda args, timeout=60: calls.append(args) or CommandResult(0, "ok"),
+    )
+    result = backend.install_version("ngspice", "47", str(formula))
+    assert result.returncode == 0
+    assert calls == [["brew", "install", str(formula.resolve())]]
+
+
+def test_homebrew_exact_version_cask_is_explicitly_unsupported():
+    from esim_intellimanager.backends.base import CommandResult
+    from esim_intellimanager.backends.homebrew import HomebrewBackend
+
+    calls = []
+    backend = HomebrewBackend(
+        brew_path="brew",
+        runner=lambda args, timeout=60: calls.append(args) or CommandResult(0, "ok"),
+    )
+    result = backend.install_version("kicad", "10.0.8", "/tmp/KiCad.rb")
+    assert result.returncode != 0
+    assert "cask" in result.stderr.lower()
+    assert not calls
+
+
+def test_homebrew_exact_version_formula_requires_rb_file(tmp_path):
+    from esim_intellimanager.backends.base import CommandResult
+    from esim_intellimanager.backends.homebrew import HomebrewBackend
+
+    archive = tmp_path / "ngspice.tar.gz"
+    archive.write_bytes(b"not a formula")
+    backend = HomebrewBackend(
+        brew_path="brew",
+        runner=lambda args, timeout=60: CommandResult(0, "ok"),
+    )
+    result = backend.install_version("ngspice", "47", str(archive))
+    assert result.returncode != 0
+    assert ".rb Formula file" in result.stderr
