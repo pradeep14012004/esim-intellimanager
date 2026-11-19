@@ -179,6 +179,49 @@ class ToolManager:
         self.logger.error("Installation of %s could not be verified", spec.display_name)
         return False
 
+    def install_version(self, key: str, version: str, archive: str | None = None) -> bool:
+        """Install one exact package version and verify package + executable state."""
+        spec = get_tool(key)
+        if not version or version.startswith("-") or any(ch.isspace() for ch in version):
+            self.logger.error("Invalid version pin: %r", version)
+            return False
+        package = self._package_for(spec)
+        if package is None:
+            return False
+        if self._custom_path_configured(key):
+            self.logger.error(
+                "Cannot install a package version for %s while a custom executable path is configured.",
+                spec.display_name,
+            )
+            return False
+        installer = getattr(self.backend, "install_version", None)
+        if installer is None:
+            self.logger.error("%s does not support exact-version installation.", self.backend.name)
+            return False
+        self.logger.info("Installing %s version %s through %s", spec.display_name, version, self.backend.name)
+        result = installer(package, version, archive)
+        if result.returncode != 0:
+            output = (result.stderr or result.stdout).strip()
+            self.logger.error("Exact-version installation failed for %s: %s", spec.display_name, output)
+            return False
+        self._log_result(spec.display_name, "version-pinned install", result)
+        installed_package_version = self.backend.installed_version(package)
+        detected = self.status(key)
+        if installed_package_version != version:
+            self.logger.error(
+                "Version pin verification failed for %s: requested %s, package manager reports %s",
+                spec.display_name, version, installed_package_version or "unknown",
+            )
+            return False
+        if not detected.installed or detected.error or not detected.version:
+            self.logger.error("The pinned package was installed, but %s executable/version verification failed", spec.display_name)
+            return False
+        self.logger.info(
+            "Verified %s package version %s (executable reports %s)",
+            spec.display_name, installed_package_version, detected.version,
+        )
+        return True
+
     def check_update(self, key: str) -> UpdateStatus:
         spec = get_tool(key)
         package = self._package_for(spec)
