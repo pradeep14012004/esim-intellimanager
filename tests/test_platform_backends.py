@@ -128,3 +128,45 @@ def test_chocolatey_manager_refuses_unmapped_ghdl(tmp_path):
     manager = ToolManager(backend, logging.getLogger("test"), ConfigManager(tmp_path / "cfg.json"))
     assert manager.check_update("ghdl").update_available is None
     assert manager.install("ghdl") is False
+
+
+def test_apt_exact_version_install_uses_package_version_selector():
+    calls = []
+    backend = AptBackend(runner=lambda args, timeout=60: calls.append(args) or CommandResult(0, "ok"))
+    assert backend.install_version("ngspice", "45.2+ds-1").returncode == 0
+    assert calls == [[
+        "sudo", "apt-get", "install", "-y", "--allow-downgrades", "ngspice=45.2+ds-1"
+    ]]
+
+
+def test_chocolatey_exact_version_install_uses_version_argument():
+    calls = []
+    backend = ChocolateyBackend(runner=lambda args, timeout=60: calls.append(args) or CommandResult(0, "ok"))
+    assert backend.install_version("ngspice", "47.0.0").returncode == 0
+    assert calls == [[
+        "choco", "install", "ngspice", "--version=47.0.0", "-y",
+        "--no-progress", "--allow-downgrade"
+    ]]
+
+
+def test_msys2_exact_version_requires_existing_archive(tmp_path):
+    calls = []
+    backend = Msys2Backend(runner=lambda args, timeout=60: calls.append(args) or CommandResult(0, "ok"))
+    missing = backend.install_version("pkg", "1.2.3", str(tmp_path / "missing.pkg.tar.zst"))
+    assert missing.returncode == 2
+    assert not calls
+    archive = tmp_path / "pkg-1.2.3-1-x86_64.pkg.tar.zst"
+    archive.write_bytes(b"test archive")
+    assert backend.install_version("pkg", "1.2.3", str(archive)).returncode == 0
+    assert calls == [["pacman", "-U", "--noconfirm", str(archive)]]
+
+
+def test_homebrew_refuses_exact_version_instead_of_installing_latest():
+    calls = []
+    backend = __import__("esim_intellimanager.backends.homebrew", fromlist=["HomebrewBackend"]).HomebrewBackend(
+        runner=lambda args, timeout=60: calls.append(args) or CommandResult(0, "ok")
+    )
+    result = backend.install_version("ngspice", "47")
+    assert result.returncode != 0
+    assert "cannot guarantee an exact version" in result.stderr.lower()
+    assert not calls
