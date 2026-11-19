@@ -21,7 +21,7 @@
 
 ## Implemented additions
 
-- `esim-manager install TOOL --version VERSION` uses exact selectors on APT and Chocolatey; MSYS2 requires a matching local package archive. Homebrew refuses generic pins rather than silently installing latest.
+- `esim-manager install TOOL --version VERSION` uses exact selectors on APT and Chocolatey; MSYS2 requires a matching local package archive; Homebrew formulae require a reviewed local `.rb` Formula file and casks are explicitly unsupported.
 - `esim-manager config set esim-root DIRECTORY` and `config set env NAME VALUE` store the eSim root and explicit integration variables.
 - `esim-manager env shell --shell bash|zsh|powershell` prints shell-safe exports for the parent shell to evaluate.
 - Compatibility JSON profiles may declare file, directory, command, environment, Python module and shared-library checks.
