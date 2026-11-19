@@ -28,9 +28,10 @@
 
 Repository: https://github.com/pradeep14012004/esim-intellimanager
 
-- [ ] Set repository visibility to Private in GitHub Settings → General → Danger Zone.
-- [ ] Verify `Eyantra698Sumanto` retains read access after the privacy change.
-- [ ] Verify latest main branch and successful cross-platform CI.
+- [x] Confirmed repository visibility is Private.
+- [ ] Invite `Eyantra698Sumanto` as a repository collaborator and verify Read access. Current permission check: none.
+- [x] Cross-platform CI matrix and package-build workflow passed for PR #8 (macOS, Ubuntu, Windows; Python 3.10–3.12).
+- [ ] Verify the post-merge `main` workflow completes successfully.
 - [ ] Record the 5–10 minute demo.
 - [ ] Email repository URL and report to contact-esim@fossee.in.
 
