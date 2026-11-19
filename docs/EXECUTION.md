@@ -111,7 +111,7 @@ esim-manager install ngspice --version '47.0.0'
 esim-manager install ghdl --version '6.0.0-3' --archive ./mingw-w64-ucrt-x86_64-ghdl-mcode-6.0.0-3-any.pkg.tar.zst
 ```
 
-The manager verifies the package-manager installed version equals the requested pin and checks that the executable can be launched and its version parsed. The MSYS2 archive filename must begin with the registered package name and requested version. Homebrew does not expose a reliable generic exact-version operation for arbitrary formulae/casks; the command is refused rather than falling back to latest. Custom executable paths are externally managed and cannot be version-installed through a package backend.
+The manager verifies the package-manager installed version equals the requested pin and checks that the executable can be launched and its version parsed. The MSYS2 archive filename must begin with the registered package name and requested version. For Homebrew formulae, pass a reviewed local Formula `.rb` file with the matching formula name and version. Homebrew casks (including KiCad) do not have a guaranteed generic exact-version install and are refused rather than falling back to latest. Custom executable paths are externally managed and cannot be version-installed through a package backend.
 
 ## eSim environment setup
 
