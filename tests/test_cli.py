@@ -122,3 +122,36 @@ def test_package_version_matches_distribution_metadata():
     from esim_intellimanager import __version__
 
     assert __version__ == distribution_version("esim-intellimanager")
+
+
+
+
+def test_cli_env_shell_renders_configured_exports(monkeypatch, tmp_path, capsys):
+    from esim_intellimanager.config import ConfigManager
+    root = tmp_path / "eSim"
+    root.mkdir()
+    config = ConfigManager(tmp_path / "config.json")
+    config.data["esim_root"] = str(root)
+    config.data["environment"] = {"NGHDL_MODE": "enabled"}
+    monkeypatch.setattr(cli, "ConfigManager", lambda: config)
+    assert cli.main(["env", "shell", "--shell", "bash"]) == 0
+    output = capsys.readouterr().out
+    assert "export ESIM_HOME=" in output
+    assert "export NGHDL_MODE='enabled'" in output
+
+
+def test_cli_pinned_install_passes_version_and_archive(monkeypatch):
+    calls = []
+    manager = SimpleNamespace(
+        install_version=lambda tool, version, archive=None: calls.append((tool, version, archive)) or True
+    )
+    monkeypatch.setattr(cli, "_manager", lambda: (manager, None))
+    assert cli.main(["install", "ghdl", "--version", "6.0.0-3", "--archive", "ghdl.pkg.tar.zst"]) == 0
+    assert calls == [("ghdl", "6.0.0-3", "ghdl.pkg.tar.zst")]
+
+
+def test_cli_archive_requires_version(monkeypatch, capsys):
+    manager = SimpleNamespace(install=lambda tool: True)
+    monkeypatch.setattr(cli, "_manager", lambda: (manager, None))
+    assert cli.main(["install", "ngspice", "--archive", "ngspice.pkg.tar.zst"]) == 2
+    assert "--archive requires --version" in capsys.readouterr().err
