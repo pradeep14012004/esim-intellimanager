@@ -27,7 +27,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("doctor", help="Check required external tools and versions")
     sub.add_parser("health", help="Display dependency health and readiness report")
     compat = sub.add_parser("compat", help="Check tools against an EDA compatibility profile")
-    compat.add_argument("--profile", help="Path to a JSON compatibility profile")
+    compat.add_argument("--profile", help="Path to a JSON profile or bundled:<name>")
+    sub.add_parser("profiles", help="List compatibility profiles bundled with the package")
     sub.add_parser("system-info", help="Display operating system and architecture")
 
     logs = sub.add_parser("logs", help="Show recent manager log entries")
@@ -186,6 +187,15 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "logs":
         return _show_logs(args.lines)
+    if args.command == "profiles":
+        from .compatibility import list_bundled_profiles, load_profile
+        print("Bundled EDA compatibility profiles")
+        print("===================================")
+        for name in list_bundled_profiles():
+            profile = load_profile(f"bundled:{name}")
+            print(f"{name}: {profile['profile_name']}")
+            print(f"    {profile['description']}")
+        return 0
     if args.command == "compat":
         from .compatibility import evaluate_compatibility, load_profile
         try:
