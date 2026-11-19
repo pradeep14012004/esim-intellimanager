@@ -107,8 +107,8 @@ These commands inspect the environment; they do not install, upgrade, or remove 
 ## Current scope and limitations
 
 - Uses the existing local tool discovery and version probe; it does not install, update or modify tools.
-- Does not execute schematic exports, SPICE simulations, VHDL/Verilog testbenches, NGHDL co-simulation or eSim projects.
-- Does not inspect eSim plugin/code-model locations such as `ivlng` or `ghdl.cm`.
+- Does not execute schematic exports, SPICE simulations, VHDL/Verilog testbenches, NGHDL co-simulation or eSim projects; those require separate workflow smoke tests.
+- Does not automatically discover every eSim plugin/code-model requirement. A custom profile can check specific files/directories such as locally installed `ivlng` or `ghdl.cm` paths when those paths are known.
 - Does not claim a detected tool version is supported by eSim unless the user supplies a verified profile.
 - Numeric dotted version comparison does not implement semantic-version pre-release ordering.
 
