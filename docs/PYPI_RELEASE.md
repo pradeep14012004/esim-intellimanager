@@ -53,7 +53,7 @@ macOS / Linux:
 python3 -m venv .venv-testpypi
 source .venv-testpypi/bin/activate
 python -m pip install --upgrade pip
-python -m pip install --index-url https://test.pypi.org/simple/ --no-deps --only-binary=:all: esim-intellimanager==0.1.0
+python -m pip install --index-url https://test.pypi.org/simple/ --no-deps --only-binary=:all: esim-intellimanager==0.1.1
 esim-manager --version
 esim-manager profiles
 esim-manager compat --profile bundled:esim-prototype
@@ -65,7 +65,7 @@ Windows PowerShell:
 py -m venv .venv-testpypi
 .venv-testpypi\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-python -m pip install --index-url https://test.pypi.org/simple/ --no-deps --only-binary=:all: esim-intellimanager==0.1.0
+python -m pip install --index-url https://test.pypi.org/simple/ --no-deps --only-binary=:all: esim-intellimanager==0.1.1
 esim-manager --version
 esim-manager profiles
 esim-manager compat --profile bundled:esim-prototype
