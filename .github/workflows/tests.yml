@@ -35,7 +35,7 @@ jobs:
       - name: Check dependency consistency
         run: python -m pip check
       - name: Run unit tests
-        run: pytest -v
+        run: python -m pytest -v
 
   build-package:
     name: Build and validate Python distributions
@@ -85,7 +85,7 @@ jobs:
           update: true
           install: >-
             mingw-w64-ucrt-x86_64-python
-            mingw-w64-ucrt-x86_64-python-pip
+            mingw-w64-ucrt-x86_64-python-pytest
             mingw-w64-ucrt-x86_64-ngspice
             mingw-w64-ucrt-x86_64-kicad
             mingw-w64-ucrt-x86_64-ghdl-mcode
@@ -95,21 +95,24 @@ jobs:
         run: |
           test "$MSYSTEM" = "UCRT64"
           python --version
-          python -m pip install -e ".[test]"
+          # MSYS2 is rolling and may ship Python newer than the package's
+          # declared support range. Test the source tree directly instead of
+          # installing this distribution into an unsupported interpreter.
+          export PYTHONPATH="$PWD/src${PYTHONPATH:+:$PYTHONPATH}"
           echo "MSYS2 EDA executable inventory:"
           for tool in ngspice_con kicad-cli ghdl verilator_bin.exe; do
             command -v "$tool"
           done
-          esim-manager system-info
-          esim-manager doctor
-          python -m pip check
+          python -m esim_intellimanager.cli system-info
+          python -m esim_intellimanager.cli doctor
       - name: Exercise a real manager-driven install
         run: |
           pacman -Rns --noconfirm mingw-w64-ucrt-x86_64-verilator || true
-          esim-manager install verilator
+          export PYTHONPATH="$PWD/src${PYTHONPATH:+:$PYTHONPATH}"
+          python -m esim_intellimanager.cli install verilator
           pacman -Q mingw-w64-ucrt-x86_64-verilator
-          esim-manager list
-          esim-manager check-update ngspice
+          python -m esim_intellimanager.cli list
+          python -m esim_intellimanager.cli check-update ngspice
       - name: Run EDA executable smoke checks
         run: |
           ngspice_con -v
