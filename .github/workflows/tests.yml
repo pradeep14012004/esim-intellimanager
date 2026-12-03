@@ -120,4 +120,7 @@ jobs:
           ghdl --version
           verilator_bin.exe --version
       - name: Run project unit tests in the UCRT64 Python environment
-        run: python -m pytest -v
+        # This source-tree job intentionally does not install the distribution.
+        # The package metadata/version check is covered by the supported-Python
+        # matrix and the build-package job; skip only that install-dependent test.
+        run: python -m pytest -v -k "not test_package_version_matches_distribution_metadata"
