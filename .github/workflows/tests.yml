@@ -120,4 +120,4 @@ jobs:
           ghdl --version
           verilator_bin.exe --version
       - name: Run project unit tests in the UCRT64 Python environment
-        run: pytest -v
+        run: python -m pytest -v
